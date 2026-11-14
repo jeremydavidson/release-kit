@@ -1,0 +1,360 @@
+import { execFileSync, execSync } from "node:child_process"
+
+export type GitReleaseState = {
+  branch: string
+  version: string
+  tagName: string
+  commitCreated: boolean
+  tagCreated: boolean
+  branchPushed: boolean
+  tagPushed: boolean
+}
+
+export function createGitReleaseState(
+  branch: string,
+  version: string,
+  tagName: string,
+): GitReleaseState {
+  return {
+    branch,
+    version,
+    tagName,
+    commitCreated: false,
+    tagCreated: false,
+    branchPushed: false,
+    tagPushed: false,
+  }
+}
+
+function runGit(
+  args: string[],
+  cwd: string,
+  options?: { inherit?: boolean },
+): string {
+  if (options?.inherit) {
+    execFileSync("git", args, {
+      cwd,
+      stdio: "inherit",
+    })
+    return ""
+  }
+
+  return execFileSync("git", args, {
+    cwd,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  }).toString()
+}
+
+/**
+ * Returns the current branch name, or null when HEAD is detached / unavailable.
+ */
+export function getCurrentBranch(cwd: string): string | null {
+  try {
+    const name = runGit(["branch", "--show-current"], cwd).trim()
+    return name.length > 0 ? name : null
+  } catch {
+    return null
+  }
+}
+
+export function requireCurrentBranch(cwd: string): string {
+  const branch = getCurrentBranch(cwd)
+  if (!branch) {
+    throw new Error(
+      "Detached HEAD (or missing branch). Check out a branch before releasing.",
+    )
+  }
+  return branch
+}
+
+export function getGitHead(cwd: string): string | null {
+  try {
+    return runGit(["rev-parse", "HEAD"], cwd).trim() || null
+  } catch {
+    return null
+  }
+}
+
+export function isWorkingTreeDirty(cwd: string): boolean {
+  try {
+    return runGit(["status", "--porcelain"], cwd).trim() !== ""
+  } catch {
+    return false
+  }
+}
+
+export function resolveTemplate(
+  template: string,
+  version: string,
+): string {
+  return template.replaceAll("{version}", version)
+}
+
+export function stageFiles(paths: string[], cwd: string): void {
+  if (paths.length === 0) return
+  runGit(["add", "--", ...paths], cwd, { inherit: true })
+}
+
+export function hasStagedOrPathChanges(paths: string[], cwd: string): boolean {
+  if (paths.length === 0) return false
+  try {
+    return (
+      runGit(["status", "--porcelain", "--", ...paths], cwd).trim() !== ""
+    )
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Stages and commits only the given paths so unrelated staged files stay out
+ * of the release commit.
+ */
+export function commitRelease(
+  message: string,
+  paths: string[],
+  cwd: string,
+  state: GitReleaseState,
+): void {
+  stageFiles(paths, cwd)
+  if (!hasStagedOrPathChanges(paths, cwd)) {
+    return
+  }
+  runGit(["commit", "-m", message, "--", ...paths], cwd, { inherit: true })
+  state.commitCreated = true
+}
+
+export function tagExists(tagName: string, cwd: string): boolean {
+  try {
+    return runGit(["tag", "-l", tagName], cwd).trim() !== ""
+  } catch {
+    return false
+  }
+}
+
+function tagPointsAtHead(tagName: string, cwd: string): boolean {
+  try {
+    const tagSha = runGit(["rev-list", "-n", "1", tagName], cwd).trim()
+    const head = runGit(["rev-parse", "HEAD"], cwd).trim()
+    return tagSha.length > 0 && tagSha === head
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Creates `tagName` at HEAD. Fails if the tag already exists on another commit.
+ * If it already points at HEAD, treats that as success without recreating.
+ */
+export function createTag(
+  tagName: string,
+  cwd: string,
+  state: GitReleaseState,
+): void {
+  state.tagName = tagName
+  if (tagExists(tagName, cwd)) {
+    if (tagPointsAtHead(tagName, cwd)) {
+      return
+    }
+    throw new Error(
+      `Tag ${tagName} already exists on a different commit. Delete or retarget it before releasing.`,
+    )
+  }
+  runGit(["tag", tagName], cwd, { inherit: true })
+  state.tagCreated = true
+}
+
+/**
+ * Pushes branch and tag as separate commands so partial success is tracked
+ * accurately for remote rollback.
+ */
+export function pushRelease(
+  branch: string,
+  tagName: string,
+  cwd: string,
+  state: GitReleaseState,
+  remote = "origin",
+): void {
+  state.tagName = tagName
+  runGit(["push", remote, branch], cwd, { inherit: true })
+  state.branchPushed = true
+  runGit(["push", remote, tagName], cwd, { inherit: true })
+  state.tagPushed = true
+}
+
+/**
+ * Local rollback that preserves unrelated worktree edits:
+ * deletes the release tag and resets HEAD with --mixed (not --hard).
+ */
+export function rollbackLocalGit(
+  state: GitReleaseState,
+  gitHead: string | null,
+  cwd: string,
+): void {
+  const tagName = state.tagName
+
+  if (state.tagCreated) {
+    try {
+      runGit(["tag", "-d", tagName], cwd)
+    } catch {
+      /* tag may already be gone */
+    }
+  }
+
+  if (state.commitCreated && gitHead) {
+    try {
+      runGit(["reset", "--mixed", gitHead], cwd)
+    } catch {
+      console.warn(
+        "Could not reset the local release commit. Run git reset manually.",
+      )
+    }
+  }
+}
+
+/**
+ * Best-effort rollback including remote artifacts when already pushed.
+ */
+export function rollbackGitRelease(
+  state: GitReleaseState,
+  gitHead: string | null,
+  cwd: string,
+  remote = "origin",
+): void {
+  const tagName = state.tagName
+
+  if (state.tagPushed) {
+    try {
+      runGit(["push", remote, `:refs/tags/${tagName}`], cwd)
+    } catch {
+      console.warn(
+        `Could not delete remote tag ${tagName}. Remove it manually if needed.`,
+      )
+    }
+  }
+
+  if (state.branchPushed && state.commitCreated) {
+    try {
+      runGit(["revert", "HEAD", "--no-edit"], cwd)
+      runGit(["push", remote, state.branch], cwd)
+    } catch {
+      console.warn(
+        "Could not revert the pushed release commit. Revert it manually on the remote branch.",
+      )
+    }
+  }
+
+  rollbackLocalGit(state, gitHead, cwd)
+}
+
+export type ReleaseStatus = {
+  lastRef: string | null
+  commitsSince: number
+  unpushed: number
+  inSync: boolean
+}
+
+const DEFAULT_COMMIT_GREPS = ["^chore: release ", "^chore: released "]
+
+/**
+ * Find last release tag (v*) or fall back to chore: release(d) commit.
+ */
+export function findLastReleaseRef(
+  cwd: string,
+  tagMatch = "v[0-9]*",
+  commitGreps: string[] = DEFAULT_COMMIT_GREPS,
+): string | null {
+  try {
+    const tag = runGit(
+      ["describe", "--tags", "--abbrev=0", "--match", tagMatch],
+      cwd,
+    ).trim()
+    if (tag) return tag
+  } catch {
+    /* no matching tags */
+  }
+
+  for (const grep of commitGreps) {
+    try {
+      const hash = runGit(
+        ["log", "-1", "--format=%H", `--grep=${grep}`],
+        cwd,
+      ).trim()
+      if (hash) return hash
+    } catch {
+      /* continue */
+    }
+  }
+
+  return null
+}
+
+export function getReleaseStatus(
+  cwd: string,
+  options?: { tagMatch?: string; commitGreps?: string[] },
+): ReleaseStatus {
+  const lastRef = findLastReleaseRef(
+    cwd,
+    options?.tagMatch,
+    options?.commitGreps,
+  )
+
+  if (!lastRef) {
+    return { lastRef: null, commitsSince: 0, unpushed: 0, inSync: true }
+  }
+
+  let commitsSince = 0
+  try {
+    commitsSince = Number.parseInt(
+      runGit(["rev-list", "--count", `${lastRef}..HEAD`], cwd).trim(),
+      10,
+    )
+  } catch {
+    commitsSince = 0
+  }
+
+  let unpushed = 0
+  try {
+    unpushed = Number.parseInt(
+      runGit(["rev-list", "--count", "@{u}..HEAD"], cwd).trim(),
+      10,
+    )
+  } catch {
+    unpushed = 0
+  }
+
+  return {
+    lastRef,
+    commitsSince: Number.isFinite(commitsSince) ? commitsSince : 0,
+    unpushed: Number.isFinite(unpushed) ? unpushed : 0,
+    inSync: commitsSince === 0,
+  }
+}
+
+/** Shell-friendly status line for prompts / scripting. */
+export function formatStatusLine(status: ReleaseStatus): string {
+  if (!status.lastRef) {
+    return "no-release"
+  }
+  if (status.inSync) {
+    return "in-sync"
+  }
+  if (status.unpushed > 0) {
+    return `need-rel+${status.commitsSince}↑${status.unpushed}`
+  }
+  return `need-rel+${status.commitsSince}`
+}
+
+export function runShellCommand(
+  command: string,
+  cwd: string,
+  env?: NodeJS.ProcessEnv,
+): void {
+  execSync(command, {
+    cwd,
+    stdio: "inherit",
+    env: { ...process.env, ...env },
+    shell: "/bin/bash",
+  })
+}

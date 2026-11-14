@@ -1,0 +1,106 @@
+import { describe, expect, it } from "vitest"
+
+import {
+  channelAllowsBranch,
+  channelUsesPrerelease,
+  isMultiProject,
+  parseReleaseConfig,
+  resolveProjects,
+} from "../src/config.js"
+
+describe("parseReleaseConfig", () => {
+  it("applies defaults for an empty config", () => {
+    const config = parseReleaseConfig({})
+    expect(config.versionStyle.padPatch).toBe(false)
+    expect(config.versionStyle.prerelease).toBe("beta")
+    expect(config.stamp).toEqual([
+      { type: "packageJson", path: "package.json" },
+    ])
+    expect(config.git.commitTemplate).toBe("chore: release {version}")
+    expect(config.git.tagTemplate).toBe("v{version}")
+    expect(config.git.rollbackOnDeployFailure).toBe(true)
+    expect(config.channels.prod?.prerelease).toBe(false)
+    expect(config.channels.dev?.prerelease).toBe(true)
+  })
+
+  it("parses Sprig-style padded config", () => {
+    const config = parseReleaseConfig({
+      versionStyle: { padPatch: true },
+      stamp: [
+        { type: "packageJson", path: "package.json" },
+        {
+          type: "tsConst",
+          path: "packages/env/src/app-version.ts",
+          exportName: "APP_VERSION",
+        },
+      ],
+      deploy: [
+        {
+          id: "aws",
+          command: "yarn deploy:infra:app",
+          when: { flag: "aws", channel: "prod" },
+        },
+      ],
+      git: { commitTemplate: "chore: released {version}" },
+    })
+
+    expect(config.versionStyle.padPatch).toBe(true)
+    expect(config.stamp).toHaveLength(2)
+    expect(config.deploy[0]?.id).toBe("aws")
+    expect(config.git.commitTemplate).toBe("chore: released {version}")
+  })
+
+  it("parses multi-project / stacks mode", () => {
+    const config = parseReleaseConfig({
+      projects: [
+        { id: "core", cwd: "limetry", stamp: [{ type: "packageJson", path: "package.json" }] },
+        {
+          id: "enterprise",
+          cwd: "limetry-enterprise",
+          deploy: [{ id: "pulumi", command: "yarn deploy:infra" }],
+        },
+      ],
+    })
+
+    expect(isMultiProject(config)).toBe(true)
+    expect(resolveProjects(config).map((p) => p.id)).toEqual([
+      "core",
+      "enterprise",
+    ])
+  })
+
+  it("accepts stacks as alias for projects", () => {
+    const config = parseReleaseConfig({
+      stacks: [{ id: "a", cwd: "./a" }],
+    })
+    expect(resolveProjects(config)).toHaveLength(1)
+  })
+
+  it("rejects invalid stamp targets", () => {
+    expect(() =>
+      parseReleaseConfig({
+        stamp: [{ type: "unknown", path: "x" }],
+      }),
+    ).toThrow()
+  })
+})
+
+describe("channel helpers", () => {
+  it("checks branch policy", () => {
+    const config = parseReleaseConfig({
+      channels: {
+        prod: { branch: ["main", "master"], prerelease: false },
+        dev: { prerelease: true },
+      },
+    })
+    expect(channelAllowsBranch(config, "prod", "main")).toBe(true)
+    expect(channelAllowsBranch(config, "prod", "feature/x")).toBe(false)
+    expect(channelAllowsBranch(config, "dev", "feature/x")).toBe(true)
+  })
+
+  it("derives prerelease from channel", () => {
+    const config = parseReleaseConfig({})
+    expect(channelUsesPrerelease(config, "prod")).toBe(false)
+    expect(channelUsesPrerelease(config, "dev")).toBe(true)
+  })
+})

@@ -1,0 +1,234 @@
+import { existsSync } from "node:fs"
+import { pathToFileURL } from "node:url"
+import path from "node:path"
+import { createRequire } from "node:module"
+import { z } from "zod"
+
+import type { StampTarget } from "./stamp.js"
+
+const stampTargetSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("packageJson"),
+    path: z.string().min(1),
+  }),
+  z.object({
+    type: z.literal("tsConst"),
+    path: z.string().min(1),
+    exportName: z.string().min(1).optional(),
+  }),
+  z.object({
+    type: z.literal("versionJson"),
+    path: z.string().min(1),
+    key: z.string().min(1).optional(),
+  }),
+  z.object({
+    type: z.literal("expoAppJson"),
+    path: z.string().min(1),
+    bumpNativeCounters: z.boolean().optional(),
+  }),
+])
+
+const deployWhenSchema = z
+  .object({
+    flag: z.string().optional(),
+    channel: z.union([z.string(), z.array(z.string())]).optional(),
+  })
+  .optional()
+
+const deployHookSchema = z.object({
+  id: z.string().min(1),
+  command: z.string().min(1),
+  cwd: z.string().optional(),
+  when: deployWhenSchema,
+})
+
+const channelSchema = z.object({
+  branch: z.union([z.string(), z.array(z.string())]).optional(),
+  prerelease: z.boolean().optional(),
+})
+
+const versionStyleSchema = z.object({
+  padPatch: z.boolean().default(false),
+  prerelease: z.enum(["none", "beta"]).default("beta"),
+})
+
+const gitConfigSchema = z.object({
+  commitTemplate: z.string().default("chore: release {version}"),
+  tagTemplate: z.string().default("v{version}"),
+  rollbackOnDeployFailure: z.boolean().default(true),
+  extraPaths: z.array(z.string()).default([]),
+  remote: z.string().default("origin"),
+})
+
+const projectSchema = z.object({
+  id: z.string().min(1),
+  cwd: z.string().min(1),
+  stamp: z.array(stampTargetSchema).optional(),
+  deploy: z.array(deployHookSchema).optional(),
+  qualityGate: z.string().optional(),
+  verify: z.string().optional(),
+  git: gitConfigSchema.partial().optional(),
+})
+
+export const releaseConfigSchema = z.object({
+  versionStyle: versionStyleSchema.default({}),
+  stamp: z
+    .array(stampTargetSchema)
+    .default([{ type: "packageJson", path: "package.json" }]),
+  channels: z
+    .record(z.string(), channelSchema)
+    .default({
+      prod: { branch: ["main", "master"], prerelease: false },
+      dev: { prerelease: true },
+    }),
+  qualityGate: z.string().optional(),
+  deploy: z.array(deployHookSchema).default([]),
+  verify: z.string().optional(),
+  git: gitConfigSchema.default({}),
+  /**
+   * Multi-project / workspace mode (e.g. limetry-workspace).
+   * When set, pipeline runs stamp/deploy/git per child cwd.
+   */
+  projects: z.array(projectSchema).optional(),
+  /** Alias for projects[] */
+  stacks: z.array(projectSchema).optional(),
+  packageJsonPath: z.string().default("package.json"),
+})
+
+export type ReleaseConfigInput = z.input<typeof releaseConfigSchema>
+export type ReleaseConfig = z.output<typeof releaseConfigSchema>
+export type DeployHook = z.output<typeof deployHookSchema>
+export type ChannelConfig = z.output<typeof channelSchema>
+export type ProjectConfig = z.output<typeof projectSchema>
+
+export const CONFIG_FILENAMES = [
+  "release.config.ts",
+  "release.config.mts",
+  "release.config.js",
+  "release.config.mjs",
+  "release.config.cjs",
+  "release.config.json",
+] as const
+
+export function findConfigPath(cwd: string): string | null {
+  for (const name of CONFIG_FILENAMES) {
+    const candidate = path.join(cwd, name)
+    if (existsSync(candidate)) {
+      return candidate
+    }
+  }
+  return null
+}
+
+function unwrapDefault(mod: unknown): unknown {
+  if (mod && typeof mod === "object" && "default" in mod) {
+    return (mod as { default: unknown }).default
+  }
+  return mod
+}
+
+export async function loadConfigFile(configPath: string): Promise<unknown> {
+  const ext = path.extname(configPath).toLowerCase()
+
+  if (ext === ".json") {
+    const require = createRequire(import.meta.url)
+    return require(configPath)
+  }
+
+  if (ext === ".cjs") {
+    const require = createRequire(import.meta.url)
+    return unwrapDefault(require(configPath))
+  }
+
+  if (ext === ".ts" || ext === ".mts" || ext === ".cts") {
+    const require = createRequire(import.meta.url)
+    const { createJiti } = require("jiti") as typeof import("jiti")
+    const jiti = createJiti(import.meta.url, {
+      interopDefault: true,
+    })
+    return unwrapDefault(await jiti.import(configPath))
+  }
+
+  const url = pathToFileURL(configPath).href
+  const mod = await import(url)
+  return unwrapDefault(mod)
+}
+
+export function parseReleaseConfig(input: unknown): ReleaseConfig {
+  return releaseConfigSchema.parse(input)
+}
+
+export async function loadReleaseConfig(
+  cwd: string,
+  explicitPath?: string,
+): Promise<{ config: ReleaseConfig; path: string | null }> {
+  const configPath = explicitPath
+    ? path.isAbsolute(explicitPath)
+      ? explicitPath
+      : path.join(cwd, explicitPath)
+    : findConfigPath(cwd)
+
+  if (!configPath) {
+    return {
+      config: parseReleaseConfig({}),
+      path: null,
+    }
+  }
+
+  if (!existsSync(configPath)) {
+    throw new Error(`Release config not found: ${configPath}`)
+  }
+
+  const raw = await loadConfigFile(configPath)
+  return {
+    config: parseReleaseConfig(raw),
+    path: configPath,
+  }
+}
+
+export function resolveProjects(config: ReleaseConfig): ProjectConfig[] {
+  const list = config.projects ?? config.stacks
+  if (list && list.length > 0) {
+    return list
+  }
+  return []
+}
+
+export function isMultiProject(config: ReleaseConfig): boolean {
+  return resolveProjects(config).length > 0
+}
+
+export function channelUsesPrerelease(
+  config: ReleaseConfig,
+  channelName: string,
+): boolean {
+  const channel = config.channels[channelName]
+  if (channel?.prerelease != null) {
+    return channel.prerelease
+  }
+  if (config.versionStyle.prerelease === "none") {
+    return false
+  }
+  return channelName === "dev" || channelName === "beta" || channelName === "test"
+}
+
+export function channelAllowsBranch(
+  config: ReleaseConfig,
+  channelName: string,
+  branch: string,
+): boolean {
+  const channel = config.channels[channelName]
+  if (!channel?.branch) {
+    return true
+  }
+  const allowed = Array.isArray(channel.branch)
+    ? channel.branch
+    : [channel.branch]
+  return allowed.includes(branch)
+}
+
+export function asStampTargets(
+  targets: ReleaseConfig["stamp"],
+): StampTarget[] {
+  return targets as StampTarget[]
+}

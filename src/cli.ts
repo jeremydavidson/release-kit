@@ -240,6 +240,7 @@ program
   .option("--allow-dirty", "Allow release with a dirty worktree")
   .option("--cwd <dir>", "Working directory")
   .allowUnknownOption(true)
+  .allowExcessArguments(true)
   .action(async (opts) => {
     try {
       await cmdRelease(opts)

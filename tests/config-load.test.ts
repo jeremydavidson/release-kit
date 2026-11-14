@@ -47,4 +47,20 @@ describe("loadReleaseConfig", () => {
       path: "pkg.json",
     })
   })
+
+  it("walks parent directories for release.config.*", async () => {
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "releasekit-cfg-"))
+    fs.writeFileSync(
+      path.join(tempDir, "release.config.json"),
+      JSON.stringify({
+        versionStyle: { padPatch: true },
+      }),
+    )
+    const nested = path.join(tempDir, "packages", "app")
+    fs.mkdirSync(nested, { recursive: true })
+
+    const { config, path: configPath } = await loadReleaseConfig(nested)
+    expect(configPath).toBe(path.join(tempDir, "release.config.json"))
+    expect(config.versionStyle.padPatch).toBe(true)
+  })
 })

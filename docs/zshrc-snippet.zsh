@@ -1,13 +1,14 @@
 # releasekit zsh RPROMPT snippet — paste into ~/.zshrc (do not replace the whole file).
-# Package path after yarn/npm install or file: link:
-#   node_modules/@jeremydavidson/releasekit/shell/release-prompt.zsh
+# Prefers a repo-local copy of the prompt helper, then the globally linked package.
 
 releasekit_prompt() {
   root=$(git rev-parse --show-toplevel 2>/dev/null) || return
+  local npm_root
+  npm_root=$(npm root -g 2>/dev/null)
   for candidate in \
-    "$root/node_modules/@jeremydavidson/releasekit/shell/release-prompt.zsh" \
     "$root/scripts/release-prompt.zsh" \
-    "$root/release-prompt.zsh"
+    "$root/release-prompt.zsh" \
+    "${npm_root}/@jeremydavidson/releasekit/shell/release-prompt.zsh"
   do
     [[ -f "$candidate" ]] || continue
     source "$candidate"

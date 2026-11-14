@@ -5,8 +5,8 @@
 # Emits literal %F{...}%f sequences (print -rn, not -P) so zsh prompt_subst
 # colors them with correct visible width (flush right).
 #
-# Detection: release.config.* OR package.json mentioning releasekit OR
-# legacy scripts/sync-version.ts / scripts/release.ts.
+# Detection: release.config.* (preferred) OR legacy scripts/sync-version.ts /
+# scripts/release.ts. Does not require a package.json dependency.
 #
 # Usage in ~/.zshrc:
 #
@@ -35,11 +35,7 @@ _releasekit_repo_uses_release() {
      || -f "$root/release.config.cjs" \
      || -f "$root/release.config.json" ]] && return 0
 
-  if [[ -f "$root/package.json" ]] && grep -qE '"(@jeremydavidson/releasekit|releasekit)"' "$root/package.json" 2>/dev/null; then
-    return 0
-  fi
-
-  # Legacy Sprig / gatebooker markers
+  # Legacy Sprig / gatebooker markers (pre-config migration)
   [[ -f "$root/scripts/sync-version.ts" || -f "$root/scripts/release.ts" ]] && return 0
   return 1
 }

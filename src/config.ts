@@ -110,13 +110,31 @@ export const CONFIG_FILENAMES = [
   "release.config.json",
 ] as const
 
-export function findConfigPath(cwd: string): string | null {
-  for (const name of CONFIG_FILENAMES) {
-    const candidate = path.join(cwd, name)
-    if (existsSync(candidate)) {
-      return candidate
+/**
+ * Resolve release.config.* from `startDir`, walking parents up to the
+ * filesystem root (or the nearest git worktree root when that is higher).
+ */
+export function findConfigPath(startDir: string): string | null {
+  let dir = path.resolve(startDir)
+  const { root } = path.parse(dir)
+
+  while (true) {
+    for (const name of CONFIG_FILENAMES) {
+      const candidate = path.join(dir, name)
+      if (existsSync(candidate)) {
+        return candidate
+      }
     }
+    if (dir === root) {
+      break
+    }
+    const parent = path.dirname(dir)
+    if (parent === dir) {
+      break
+    }
+    dir = parent
   }
+
   return null
 }
 

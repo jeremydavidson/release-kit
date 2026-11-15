@@ -156,9 +156,12 @@ export default {
 
 Ship `shell/release-prompt.zsh` plus a ready-to-paste snippet at
 [`docs/zshrc-snippet.zsh`](./docs/zshrc-snippet.zsh). **Copy the snippet into
-`~/.zshrc`** — do not overwrite the whole file.
+`~/.zshrc` after oh-my-zsh / your theme** — do not overwrite the whole file.
 
-Detection prefers **`releasekit.config.json`**, then legacy `scripts/sync-version.ts` / `scripts/release.ts`. It does **not** look for a package.json dependency.
+Detection walks upward from `$PWD` for **`releasekit.config.json`** (same as the CLI),
+then legacy `release.config.*` / `scripts/sync-version.ts` / `scripts/release.ts`.
+It does **not** look for a package.json dependency. Git status uses the enclosing
+repo root, so nested package configs (e.g. `tools/releasekit/`) still work.
 
 Or use the CLI: `releasekit status` (same semantics as a one-liner).
 

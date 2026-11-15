@@ -1,6 +1,6 @@
 {
   "versionStyle": {
-    "padPatch": true,
+    "padPatch": false,
     "prerelease": "beta"
   },
   "stamp": [

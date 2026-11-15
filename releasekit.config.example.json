@@ -1,0 +1,32 @@
+{
+  "versionStyle": {
+    "padPatch": true,
+    "prerelease": "beta"
+  },
+  "stamp": [
+    { "type": "packageJson", "path": "package.json" }
+  ],
+  "channels": {
+    "prod": { "branch": ["main", "master"], "prerelease": false },
+    "naje": { "branch": ["main", "master"], "prerelease": false },
+    "dev": { "prerelease": true }
+  },
+  "deploy": [
+    {
+      "id": "aws",
+      "command": "yarn deploy:infra:app",
+      "when": { "flag": "aws", "channel": ["prod", "naje"] }
+    },
+    {
+      "id": "shopify",
+      "command": "yarn shopify:deploy"
+    }
+  ],
+  "git": {
+    "commitTemplate": "chore: release {version}",
+    "tagTemplate": "v{version}",
+    "rollbackOnDeployFailure": true,
+    "extraPaths": [],
+    "remote": "origin"
+  }
+}

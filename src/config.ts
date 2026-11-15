@@ -102,17 +102,19 @@ export type ChannelConfig = z.output<typeof channelSchema>
 export type ProjectConfig = z.output<typeof projectSchema>
 
 export const CONFIG_FILENAMES = [
+  "releasekit.config.json",
+  // Legacy names (prefer releasekit.config.json)
+  "release.config.json",
   "release.config.ts",
   "release.config.mts",
   "release.config.js",
   "release.config.mjs",
   "release.config.cjs",
-  "release.config.json",
 ] as const
 
 /**
- * Resolve release.config.* from `startDir`, walking parents up to the
- * filesystem root (or the nearest git worktree root when that is higher).
+ * Resolve releasekit.config.json (or legacy release.config.*) from `startDir`,
+ * walking parents up to the filesystem root.
  */
 export function findConfigPath(startDir: string): string | null {
   let dir = path.resolve(startDir)

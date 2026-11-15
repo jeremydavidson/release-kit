@@ -2,7 +2,7 @@
 
 Unified **local** release toolkit: bump semver, stamp version files, run deploy hooks, then commit / tag / push.
 
-MIT licensed. Designed as a **global PATH CLI** — product repos ship `release.config.*` plus thin wrappers, not an npm dependency.
+MIT licensed. Designed as a **global PATH CLI** — product repos ship `releasekit.config.json` plus thin wrappers, not an npm dependency.
 
 ## Install (global)
 
@@ -36,7 +36,7 @@ Clones of product repos **do not** need this package installed. Sync/status wrap
 
 Keep only:
 
-1. **`release.config.ts`** (or `.json` / `.mjs`, …) at the repo root (or a parent — the CLI walks upward).
+1. **`releasekit.config.json`** at the repo root (or a parent — the CLI walks upward).
 2. **Thin scripts** that call `releasekit` on PATH (see [`docs/thin-wrapper.example.ts`](./docs/thin-wrapper.example.ts)).
 3. **package.json scripts** such as `"release": "tsx scripts/sync-version.ts"` / `"sync-version": "…"`.
 
@@ -63,44 +63,45 @@ releasekit status               # one-line: in-sync | need-rel+N | need-rel+N↑
 releasekit status --json
 ```
 
-Config discovery: look for `release.config.*` in the cwd, then each parent directory up to the filesystem root. TypeScript configs load via **jiti** (bundled with the CLI).
+Config discovery: look for `releasekit.config.json` in the cwd, then each parent directory up to the filesystem root. TypeScript configs load via **jiti** (bundled with the CLI).
 
 ## Config schema
 
-```ts
-// release.config.ts
-export default {
-  versionStyle: {
-    padPatch: false,       // Sprig family: true → 1.0.019
-    prerelease: "beta",    // "none" | "beta"
+Plain JSON at the repo root (preferred name **`releasekit.config.json`**):
+
+```json
+{
+  "versionStyle": {
+    "padPatch": false,
+    "prerelease": "beta"
   },
-  stamp: [
-    { type: "packageJson", path: "package.json" },
-    { type: "tsConst", path: "packages/env/src/app-version.ts", exportName: "APP_VERSION" },
-    { type: "versionJson", path: "frontend/public/version.json" },
-    { type: "expoAppJson", path: "app.json", bumpNativeCounters: false },
+  "stamp": [
+    { "type": "packageJson", "path": "package.json" },
+    { "type": "tsConst", "path": "packages/env/src/app-version.ts", "exportName": "APP_VERSION" },
+    { "type": "versionJson", "path": "frontend/public/version.json" },
+    { "type": "expoAppJson", "path": "app.json", "bumpNativeCounters": false }
   ],
-  channels: {
-    prod: { branch: ["main", "master"], prerelease: false },
-    dev: { prerelease: true },
+  "channels": {
+    "prod": { "branch": ["main", "master"], "prerelease": false },
+    "dev": { "prerelease": true }
   },
-  qualityGate: "yarn lint",
-  deploy: [
-    { id: "aws", command: "yarn deploy:infra:app", when: { flag: "aws", channel: "prod" } },
-    { id: "shopify", command: "yarn shopify:deploy" },
+  "qualityGate": "yarn lint",
+  "deploy": [
+    { "id": "aws", "command": "yarn deploy:infra:app", "when": { "flag": "aws", "channel": "prod" } },
+    { "id": "shopify", "command": "yarn shopify:deploy" }
   ],
-  verify: "curl -sf https://example.com/version",
-  git: {
-    commitTemplate: "chore: release {version}",  // or "chore: released {version}"
-    tagTemplate: "v{version}",
-    rollbackOnDeployFailure: true,
-    extraPaths: [],
-    remote: "origin",
-  },
+  "verify": "curl -sf https://example.com/version",
+  "git": {
+    "commitTemplate": "chore: release {version}",
+    "tagTemplate": "v{version}",
+    "rollbackOnDeployFailure": true,
+    "extraPaths": [],
+    "remote": "origin"
+  }
 }
 ```
 
-See `release.config.example.ts` in this package.
+See `releasekit.config.example.json` in this package. Legacy `release.config.*` filenames are still discovered as a fallback.
 
 ### Stamp targets
 
@@ -157,7 +158,7 @@ Ship `shell/release-prompt.zsh` plus a ready-to-paste snippet at
 [`docs/zshrc-snippet.zsh`](./docs/zshrc-snippet.zsh). **Copy the snippet into
 `~/.zshrc`** — do not overwrite the whole file.
 
-Detection prefers **`release.config.*`**, then legacy `scripts/sync-version.ts` / `scripts/release.ts`. It does **not** look for a package.json dependency.
+Detection prefers **`releasekit.config.json`**, then legacy `scripts/sync-version.ts` / `scripts/release.ts`. It does **not** look for a package.json dependency.
 
 Or use the CLI: `releasekit status` (same semantics as a one-liner).
 
@@ -174,7 +175,7 @@ Or use the CLI: `releasekit status` (same semantics as a one-liner).
 ## Migration guide
 
 1. **Install the CLI globally** on maintainer machines (`npm link` from this package, later `npm i -g`).
-2. **Add `release.config.ts`** mapping your old hardcoded paths/commands.
+2. **Add `releasekit.config.json`** mapping your old hardcoded paths/commands.
 3. **Thin wrappers** — parse legacy flags, then `spawn` `releasekit` from PATH (soft-skip for sync/status). Copy [`docs/thin-wrapper.example.ts`](./docs/thin-wrapper.example.ts).
 4. **Remove** `@jeremydavidson/releasekit` from package.json and any `vendor/*releasekit*.tgz`.
 5. **Port tests**: keep calling your old helpers until golden parity, then delete local `release-version.ts` when unused.

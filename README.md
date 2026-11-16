@@ -111,6 +111,7 @@ See `releasekit.config.example.json` in this package. Legacy `release.config.*` 
 | `tsConst` | `export const APP_VERSION = "…"` (or `exportName`) |
 | `versionJson` | JSON key (default `version`) |
 | `expoAppJson` | `expo.version`; optional iOS/Android counter bump |
+| `textReplace` | Regex replace in any text file (`pattern`, `replacement` with `{version}`, optional `flags`) |
 
 ### Pipeline phases
 

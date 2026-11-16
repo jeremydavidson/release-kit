@@ -91,6 +91,44 @@ describe("stampAll", () => {
     expect(app.expo.android.versionCode).toBe(4)
   })
 
+  it("stamps textReplace targets with {version} and backrefs", () => {
+    const root = makeTemp()
+    fs.writeFileSync(
+      path.join(root, "theme.liquid"),
+      `themeVersion: "1.0.0"\n`,
+    )
+    fs.writeFileSync(
+      path.join(root, "settings_schema.json"),
+      `{"theme_version": "1.0.0"}\n`,
+    )
+
+    stampAll(
+      [
+        {
+          type: "textReplace",
+          path: "theme.liquid",
+          pattern: "themeVersion:\\s*[\"'][\\d.]+[\"']",
+          replacement: "themeVersion: \"{version}\"",
+        },
+        {
+          type: "textReplace",
+          path: "settings_schema.json",
+          pattern: "(\"theme_version\":\\s*\")[^\"]+(\")",
+          replacement: "$1{version}$2",
+        },
+      ],
+      "2.3.4",
+      root,
+    )
+
+    expect(fs.readFileSync(path.join(root, "theme.liquid"), "utf8")).toBe(
+      `themeVersion: "2.3.4"\n`,
+    )
+    expect(
+      fs.readFileSync(path.join(root, "settings_schema.json"), "utf8"),
+    ).toBe(`{"theme_version": "2.3.4"}\n`)
+  })
+
   it("snapshots and restores stamped files", () => {
     const root = makeTemp()
     const pkg = path.join(root, "package.json")

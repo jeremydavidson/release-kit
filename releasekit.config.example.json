@@ -4,8 +4,15 @@
     "prerelease": "beta"
   },
   "stamp": [
-    { "type": "packageJson", "path": "package.json" }
+    { "type": "packageJson", "path": "package.json" },
+    {
+      "type": "textReplace",
+      "path": "config/settings_schema.json",
+      "pattern": "(\"theme_version\":\\s*\")[^\"]+(\")",
+      "replacement": "$1{version}$2"
+    }
   ],
+
   "channels": {
     "prod": { "branch": ["main", "master"], "prerelease": false },
     "naje": { "branch": ["main", "master"], "prerelease": false },

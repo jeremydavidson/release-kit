@@ -26,6 +26,13 @@ const stampTargetSchema = z.discriminatedUnion("type", [
     path: z.string().min(1),
     bumpNativeCounters: z.boolean().optional(),
   }),
+  z.object({
+    type: z.literal("textReplace"),
+    path: z.string().min(1),
+    pattern: z.string().min(1),
+    replacement: z.string().min(1),
+    flags: z.string().optional(),
+  }),
 ])
 
 const deployWhenSchema = z

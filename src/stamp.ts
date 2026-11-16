@@ -11,6 +11,19 @@ export type StampTarget =
       /** When true, also bump ios.buildNumber and android.versionCode. Default false. */
       bumpNativeCounters?: boolean
     }
+  | {
+      type: "textReplace"
+      path: string
+      /** JavaScript RegExp source. Must match at least once. */
+      pattern: string
+      /**
+       * Replacement string. `{version}` is substituted with the release version.
+       * Standard `$1` / `$&` backreferences are supported.
+       */
+      replacement: string
+      /** Optional RegExp flags. Defaults to no flags (first match only). */
+      flags?: string
+    }
 
 export type FileSnapshot = {
   path: string
@@ -123,6 +136,41 @@ type ExpoAppJson = {
   [key: string]: unknown
 }
 
+function writeTextReplace(
+  filePath: string,
+  version: string,
+  patternSource: string,
+  replacementTemplate: string,
+  flags = "",
+): void {
+  if (!fs.existsSync(filePath)) {
+    throw new Error(`textReplace target not found: ${filePath}`)
+  }
+
+  const source = fs.readFileSync(filePath, "utf8")
+  let pattern: RegExp
+  try {
+    pattern = new RegExp(patternSource, flags)
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    throw new Error(`Invalid textReplace pattern for ${filePath}: ${message}`)
+  }
+
+  if (!pattern.test(source)) {
+    throw new Error(
+      `textReplace pattern did not match in ${filePath}: /${patternSource}/${flags}`,
+    )
+  }
+
+  pattern.lastIndex = 0
+  const replacement = replacementTemplate.replaceAll("{version}", version)
+  const next = source.replace(pattern, replacement)
+  if (next === source) {
+    return
+  }
+  fs.writeFileSync(filePath, next)
+}
+
 function writeExpoAppJson(
   filePath: string,
   version: string,
@@ -171,6 +219,15 @@ export function stampTarget(
       return
     case "expoAppJson":
       writeExpoAppJson(filePath, version, target.bumpNativeCounters ?? false)
+      return
+    case "textReplace":
+      writeTextReplace(
+        filePath,
+        version,
+        target.pattern,
+        target.replacement,
+        target.flags ?? "",
+      )
       return
     default: {
       const _exhaustive: never = target

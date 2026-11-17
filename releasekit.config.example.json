@@ -4,7 +4,10 @@
     "prerelease": "beta"
   },
   "stamp": [
-    { "type": "packageJson", "path": "package.json" },
+    {
+      "type": "packageJson",
+      "path": "package.json"
+    },
     {
       "type": "textReplace",
       "path": "config/settings_schema.json",
@@ -12,17 +15,36 @@
       "replacement": "$1{version}$2"
     }
   ],
-
   "channels": {
-    "prod": { "branch": ["main", "master"], "prerelease": false },
-    "naje": { "branch": ["main", "master"], "prerelease": false },
-    "dev": { "prerelease": true }
+    "prod": {
+      "branch": [
+        "main",
+        "master"
+      ],
+      "prerelease": false
+    },
+    "naje": {
+      "branch": [
+        "main",
+        "master"
+      ],
+      "prerelease": false
+    },
+    "dev": {
+      "prerelease": true
+    }
   },
   "deploy": [
     {
       "id": "aws",
       "command": "yarn deploy:infra:app",
-      "when": { "flag": "aws", "channel": ["prod", "naje"] }
+      "when": {
+        "flag": "aws",
+        "channel": [
+          "prod",
+          "naje"
+        ]
+      }
     },
     {
       "id": "shopify",

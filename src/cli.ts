@@ -224,7 +224,8 @@ program
   .description(
     "Unified local release toolkit: bump, stamp, deploy hooks, git tag/push",
   )
-  .version("0.1.0")
+  // Keep toolkit version on -V only so subcommands can own `--version <semver>`.
+  .version("0.1.0", "-V, --releasekit-version")
 
 program
   .command("release")

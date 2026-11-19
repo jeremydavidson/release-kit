@@ -127,6 +127,20 @@ type ProjectRunPlan = {
   git: ReleaseConfig["git"]
 }
 
+/**
+ * Absolute paths releasekit may mutate for a project and must restore on failure.
+ *
+ * Includes stamp targets plus `git.extraPaths` (quality gates often rewrite
+ * those after stamp — e.g. dependency ranges, lockfiles, compatibility docs).
+ */
+export function collectRollbackPaths(plan: ProjectRunPlan): string[] {
+  const stampPaths = collectStampPaths(plan.stamp, plan.root)
+  const extraPaths = (plan.git.extraPaths ?? []).map((relative) =>
+    path.isAbsolute(relative) ? relative : path.join(plan.root, relative),
+  )
+  return [...new Set([...stampPaths, ...extraPaths])]
+}
+
 function buildPlans(
   config: ReleaseConfig,
   workspaceRoot: string,
@@ -294,8 +308,8 @@ export async function runPipeline(
 
   try {
     for (const plan of plans) {
-      const paths = collectStampPaths(plan.stamp, plan.root)
-      stampedPaths.push(...paths)
+      const paths = collectRollbackPaths(plan)
+      stampedPaths.push(...collectStampPaths(plan.stamp, plan.root))
       allSnapshots.push(...snapshotFiles(paths))
 
       if (options.dryRun) {
@@ -335,7 +349,9 @@ export async function runPipeline(
           } catch (err) {
             if (plan.git.rollbackOnDeployFailure) {
               restoreOnFailure()
-              console.error("Restored stamped files after deploy failure.")
+              console.error(
+                "Restored stamp and git.extraPaths files after deploy failure.",
+              )
             }
             throw err
           }

@@ -192,4 +192,35 @@ describe("runPipeline stampOnly", () => {
     expect(readPackageVersion(cwd)).toBe("1.0.018")
     expect(fs.readFileSync(versionPath, "utf8")).toContain("0.0.0")
   })
+
+  it("restores git.extraPaths rewritten by the quality gate on failure", async () => {
+    const cwd = makeProject()
+    const lockfile = path.join(cwd, "yarn.lock")
+    fs.writeFileSync(lockfile, "BEFORE\n")
+    const config = parseReleaseConfig({
+      versionStyle: { padPatch: true },
+      stamp: [{ type: "packageJson", path: "package.json" }],
+      // Quality gate mutates an extraPath after stamp (align/lockfile pattern).
+      qualityGate: `node -e "require('fs').writeFileSync('yarn.lock','AFTER\\n'); process.exit(1)"`,
+      git: {
+        rollbackOnDeployFailure: true,
+        extraPaths: ["yarn.lock"],
+      },
+    })
+
+    await expect(
+      runPipeline({
+        cwd,
+        config,
+        bump: "patch",
+        channel: "prod",
+        skipGit: true,
+        skipDeploy: true,
+        allowDirty: true,
+      }),
+    ).rejects.toThrow()
+
+    expect(readPackageVersion(cwd)).toBe("1.0.018")
+    expect(fs.readFileSync(lockfile, "utf8")).toBe("BEFORE\n")
+  })
 })

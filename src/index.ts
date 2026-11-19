@@ -61,6 +61,7 @@ export {
 
 export {
   assertChannelBranch,
+  collectRollbackPaths,
   resolveReleaseVersion,
   runPipeline,
   type PipelineOptions,

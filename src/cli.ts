@@ -143,10 +143,13 @@ async function cmdRelease(opts: {
   console.log(`Branch: ${branch}`)
   console.log(`Channel: ${channel}`)
 
+  // Explicit --version (parent peer/adopt / gate-aware plan) skips the bump prompt.
   const bump: ReleaseBump =
     opts.bump === "patch" || opts.bump === "minor" || opts.bump === "major"
       ? opts.bump
-      : await promptBump(Boolean(opts.yes))
+      : opts.version
+        ? "patch"
+        : await promptBump(Boolean(opts.yes))
 
   const deployFlags = collectDeployFlags(process.argv.slice(2))
 

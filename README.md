@@ -55,10 +55,13 @@ Do **not** add `@jeremydavidson/releasekit` to `dependencies` / `devDependencies
 ## CLI
 
 ```bash
-releasekit release              # bump → stamp → gate? → deploy[] → verify? → git
+releasekit release              # bump? → stamp → gate? → deploy[] → verify? → git
 releasekit release --channel dev --bump patch -y
+releasekit release --force-bump # bump semver even when versionGate hash matches
 releasekit release --aws --vercel   # unknown --flags become deploy `when.flag` matches
 releasekit sync                 # stamp-only from current package.json (no bump/git)
+releasekit build                # print versionGate hash / build-info fields
+releasekit build --increment    # bump build counter only (deploy footers, no tag)
 releasekit status               # one-line: in-sync | need-rel+N | need-rel+N↑M
 releasekit status --json
 ```
@@ -113,13 +116,51 @@ See `releasekit.config.example.json` in this package. Legacy `release.config.*` 
 | `expoAppJson` | `expo.version`; optional iOS/Android counter bump |
 | `textReplace` | Regex replace in any text file (`pattern`, `replacement` with `{version}`, optional `flags`) |
 
+### build-info + versionGate (optional)
+
+When `buildInfo.enabled` is true, releasekit maintains a committed `build-info.json`:
+
+```json
+{
+  "version": "1.2.94",
+  "build": 1847,
+  "builtAt": "2026-11-19T20:00:00.000Z",
+  "contentHash": "sha256:…",
+  "gitSha": "abc1234"
+}
+```
+
+| Field | Role |
+|--------|------|
+| `version` | Platform semver (mirrors root `package.json`) |
+| `build` | Monotonic counter for site/app footers (no git tag required) |
+| `contentHash` | Hash of `versionGate.paths` at last write |
+
+`versionGate.paths` is an **include** list. On `release`, platform semver bumps **only** when that hash differs from `build-info.contentHash` (or `--force-bump` / explicit `--version`). Build still increments. Git **tags** only when semver actually bumped; build-only commits push the branch without a new `v*` tag.
+
+```json
+{
+  "buildInfo": {
+    "enabled": true,
+    "path": "build-info.json",
+    "incrementOn": ["release", "deploy"]
+  },
+  "versionGate": {
+    "paths": ["packages/sdk", "packages/cli", "packages/server"],
+    "ignore": ["**/*.test.ts", "**/*.md", "**/fixtures/**"]
+  }
+}
+```
+
+Hashing is content-based (sorted relative paths + file bytes), skips `node_modules` / `dist` / `.git` / etc., and is CI-safe without relying on `git ls-tree`.
+
 ### Pipeline phases
 
-`bump → stamp → qualityGate? → deploy[] → verify? → git`
+`resolve version (hash gate) → stamp (+ build-info) → qualityGate? → deploy[] → verify? → git (tag iff bumped)`
 
 Deploy hooks with `when.flag` only run when that CLI flag is present (`--aws`, `--vercel`, …). Hooks with `when.channel` only run for matching channels.
 
-On deploy failure with `rollbackOnDeployFailure: true`, stamped files are restored from snapshots.
+On deploy failure with `rollbackOnDeployFailure: true`, stamped files (including `git.extraPaths` and build-info) are restored from snapshots.
 
 ## Multi-project / workspace mode
 

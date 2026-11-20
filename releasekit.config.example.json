@@ -3,6 +3,15 @@
     "padPatch": true,
     "prerelease": "beta"
   },
+  "buildInfo": {
+    "enabled": true,
+    "path": "build-info.json",
+    "incrementOn": ["release", "deploy"]
+  },
+  "versionGate": {
+    "paths": ["src", "packages/core"],
+    "ignore": ["**/*.test.ts", "**/*.md"]
+  },
   "stamp": [
     {
       "type": "packageJson",

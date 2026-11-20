@@ -1,14 +1,24 @@
 import path from "node:path"
 
 import {
+  nextBuildInfo,
+  readBuildInfo,
+  resolveBuildInfoPath,
+  writeBuildInfo,
+  type BuildInfoDocument,
+} from "./build-info.js"
+import {
   asStampTargets,
   channelAllowsBranch,
   channelUsesPrerelease,
   isMultiProject,
   resolveProjects,
+  type BuildInfoConfig,
   type DeployHook,
   type ReleaseConfig,
+  type VersionGateConfig,
 } from "./config.js"
+import { hashContentPaths } from "./content-hash.js"
 import {
   commitRelease,
   createGitReleaseState,
@@ -16,6 +26,7 @@ import {
   getCurrentBranch,
   getGitHead,
   isWorkingTreeDirty,
+  pushBranch,
   pushRelease,
   requireCurrentBranch,
   resolveTemplate,
@@ -49,6 +60,8 @@ export type PipelineOptions = {
   stampOnly?: boolean
   /** Explicit version override (skips bump computation). */
   version?: string
+  /** Force a semver bump even when content hash matches. */
+  forceBump?: boolean
   /** Active CLI deploy flags, e.g. ["aws", "vercel"]. */
   deployFlags?: string[]
   skipGit?: boolean
@@ -62,8 +75,19 @@ export type PipelineOptions = {
 
 export type PipelineResult = {
   version: string
+  /** True when platform semver advanced (or was forced / explicit). */
+  versionBumped: boolean
+  contentHash: string
+  build: number
   stampedPaths: string[]
   gitState: GitReleaseState | null
+}
+
+export type VersionResolution = {
+  version: string
+  versionBumped: boolean
+  contentHash: string
+  previous: BuildInfoDocument
 }
 
 type CompletedProjectGit = {
@@ -111,6 +135,27 @@ function mergeGit(
   }
 }
 
+function mergeBuildInfo(
+  base: BuildInfoConfig,
+  overlay?: Partial<BuildInfoConfig>,
+): BuildInfoConfig {
+  return {
+    enabled: overlay?.enabled ?? base.enabled,
+    path: overlay?.path ?? base.path,
+    incrementOn: overlay?.incrementOn ?? base.incrementOn,
+  }
+}
+
+function mergeVersionGate(
+  base: VersionGateConfig,
+  overlay?: Partial<VersionGateConfig>,
+): VersionGateConfig {
+  return {
+    paths: overlay?.paths ?? base.paths,
+    ignore: overlay?.ignore ?? base.ignore,
+  }
+}
+
 function resolveProjectRoot(workspaceRoot: string, projectCwd: string): string {
   return path.isAbsolute(projectCwd)
     ? projectCwd
@@ -125,6 +170,9 @@ type ProjectRunPlan = {
   qualityGate?: string
   verify?: string
   git: ReleaseConfig["git"]
+  buildInfo: BuildInfoConfig
+  versionGate: VersionGateConfig
+  packageJsonPath: string
 }
 
 /**
@@ -138,7 +186,10 @@ export function collectRollbackPaths(plan: ProjectRunPlan): string[] {
   const extraPaths = (plan.git.extraPaths ?? []).map((relative) =>
     path.isAbsolute(relative) ? relative : path.join(plan.root, relative),
   )
-  return [...new Set([...stampPaths, ...extraPaths])]
+  const buildInfoPath = plan.buildInfo.enabled
+    ? [resolveBuildInfoPath(plan.root, plan.buildInfo.path)]
+    : []
+  return [...new Set([...stampPaths, ...extraPaths, ...buildInfoPath])]
 }
 
 function buildPlans(
@@ -155,6 +206,9 @@ function buildPlans(
         qualityGate: config.qualityGate,
         verify: config.verify,
         git: config.git,
+        buildInfo: config.buildInfo,
+        versionGate: config.versionGate,
+        packageJsonPath: config.packageJsonPath,
       },
     ]
   }
@@ -167,6 +221,11 @@ function buildPlans(
     qualityGate: project.qualityGate ?? config.qualityGate,
     verify: project.verify ?? config.verify,
     git: mergeGit(config.git, project.git),
+    buildInfo: mergeBuildInfo(config.buildInfo, project.buildInfo),
+    versionGate: mergeVersionGate(config.versionGate, project.versionGate),
+    packageJsonPath: config.packageJsonPath.startsWith(project.cwd)
+      ? path.relative(project.cwd, config.packageJsonPath) || "package.json"
+      : "package.json",
   }))
 }
 
@@ -191,40 +250,133 @@ export function assertChannelBranch(
   }
 }
 
-function versionSourceRoot(
+function versionSourcePlan(
   options: PipelineOptions,
   plans: ProjectRunPlan[],
-): string {
+): ProjectRunPlan {
   if (isMultiProject(options.config) && plans[0]) {
-    return plans[0].root
+    return plans[0]
   }
-  return options.cwd
+  return plans[0]!
 }
 
+/**
+ * Resolves the platform version, applying content-hash gating when configured.
+ */
+export function resolveVersionResolution(
+  options: PipelineOptions,
+  plans?: ProjectRunPlan[],
+): VersionResolution {
+  const resolvedPlans = plans ?? buildPlans(options.config, options.cwd)
+  const source = versionSourcePlan(options, resolvedPlans)
+  const current = readPackageVersion(source.root, source.packageJsonPath)
+  const buildInfoPath = resolveBuildInfoPath(source.root, source.buildInfo.path)
+  const previous = readBuildInfo(buildInfoPath, current)
+
+  const gateActive = source.versionGate.paths.length > 0
+  const contentHash = gateActive
+    ? hashContentPaths({
+      rootDir: source.root,
+      paths: source.versionGate.paths,
+      ignore: source.versionGate.ignore,
+    })
+    : previous.contentHash || ""
+
+  if (options.version) {
+    parseVersion(options.version)
+    return {
+      version: options.version,
+      versionBumped: options.version !== current,
+      contentHash: contentHash || previous.contentHash,
+      previous,
+    }
+  }
+
+  if (options.stampOnly) {
+    return {
+      version: current,
+      versionBumped: false,
+      contentHash: contentHash || previous.contentHash,
+      previous,
+    }
+  }
+
+  const hashUnchanged =
+    gateActive
+    && previous.contentHash.length > 0
+    && previous.contentHash === contentHash
+
+  if (hashUnchanged && !options.forceBump) {
+    return {
+      version: current,
+      versionBumped: false,
+      contentHash,
+      previous,
+    }
+  }
+
+  const prerelease = channelUsesPrerelease(options.config, options.channel)
+  return {
+    version: computeNextVersion(current, options.bump, prerelease, {
+      padPatch: options.config.versionStyle.padPatch,
+    }),
+    versionBumped: true,
+    contentHash,
+    previous,
+  }
+}
+
+/**
+ * @deprecated Prefer {@link resolveVersionResolution}.
+ */
 export function resolveReleaseVersion(
   options: PipelineOptions,
   plans?: ProjectRunPlan[],
 ): string {
-  if (options.version) {
-    parseVersion(options.version)
-    return options.version
+  return resolveVersionResolution(options, plans).version
+}
+
+function shortGitSha(cwd: string): string {
+  const head = getGitHead(cwd)
+  return head ? head.slice(0, 7) : ""
+}
+
+function stampBuildInfoForPlan(
+  plan: ProjectRunPlan,
+  version: string,
+  contentHash: string,
+  incrementBuild: boolean,
+  dryRun: boolean,
+): BuildInfoDocument | null {
+  if (!plan.buildInfo.enabled) {
+    return null
   }
-
-  const resolvedPlans = plans ?? buildPlans(options.config, options.cwd)
-  const sourceRoot = versionSourceRoot(options, resolvedPlans)
-
-  if (options.stampOnly) {
-    return readPackageVersion(sourceRoot, options.config.packageJsonPath)
-  }
-
-  const current = readPackageVersion(
-    sourceRoot,
-    options.config.packageJsonPath,
-  )
-  const prerelease = channelUsesPrerelease(options.config, options.channel)
-  return computeNextVersion(current, options.bump, prerelease, {
-    padPatch: options.config.versionStyle.padPatch,
+  const filePath = resolveBuildInfoPath(plan.root, plan.buildInfo.path)
+  const previous = readBuildInfo(filePath, version)
+  const hash =
+    contentHash
+    || (plan.versionGate.paths.length > 0
+      ? hashContentPaths({
+        rootDir: plan.root,
+        paths: plan.versionGate.paths,
+        ignore: plan.versionGate.ignore,
+      })
+      : previous.contentHash)
+  const next = nextBuildInfo({
+    previous,
+    version,
+    contentHash: hash,
+    gitSha: shortGitSha(plan.root),
+    incrementBuild,
   })
+  if (dryRun) {
+    console.log(
+      `[dry-run] build-info ${plan.id} → version=${next.version} build=${next.build}`,
+    )
+    return next
+  }
+  writeBuildInfo(filePath, next)
+  return next
 }
 
 function rollbackCompletedProjects(
@@ -251,6 +403,61 @@ function rollbackCompletedProjects(
     }
   }
   restoreFiles(snapshots)
+}
+
+/**
+ * Increment build-info only (deploy-only footers, no semver bump / no tag).
+ */
+export function incrementBuildInfo(input: {
+  cwd: string
+  config: ReleaseConfig
+  dryRun?: boolean
+  projectId?: string
+}): BuildInfoDocument {
+  const plans = buildPlans(input.config, input.cwd)
+  const plan = input.projectId
+    ? plans.find((entry) => entry.id === input.projectId)
+    : plans[0]
+  if (!plan) {
+    throw new Error(
+      input.projectId
+        ? `Unknown project id: ${input.projectId}`
+        : "No releasekit projects configured",
+    )
+  }
+  if (!plan.buildInfo.enabled) {
+    throw new Error(
+      `buildInfo.enabled is false for project ${plan.id}; enable it in releasekit config`,
+    )
+  }
+  if (!plan.buildInfo.incrementOn.includes("deploy")) {
+    throw new Error(
+      `buildInfo.incrementOn for ${plan.id} does not include "deploy"`,
+    )
+  }
+  const version = readPackageVersion(plan.root, plan.packageJsonPath)
+  const contentHash =
+    plan.versionGate.paths.length > 0
+      ? hashContentPaths({
+        rootDir: plan.root,
+        paths: plan.versionGate.paths,
+        ignore: plan.versionGate.ignore,
+      })
+      : ""
+  const next = stampBuildInfoForPlan(
+    plan,
+    version,
+    contentHash,
+    true,
+    Boolean(input.dryRun),
+  )
+  if (!next) {
+    throw new Error(`Failed to write build-info for ${plan.id}`)
+  }
+  console.log(
+    `Build ${plan.id}: ${next.version} · ${next.build} (${next.contentHash.slice(0, 16)}…)`,
+  )
+  return next
 }
 
 /**
@@ -284,12 +491,24 @@ export async function runPipeline(
     }
   }
 
-  const version = resolveReleaseVersion(options, plans)
+  const resolution = resolveVersionResolution(options, plans)
+  const { version, versionBumped, contentHash } = resolution
+  if (
+    !options.stampOnly
+    && !versionBumped
+    && plans.some((plan) => plan.versionGate.paths.length > 0)
+  ) {
+    console.log(
+      `Platform version unchanged (content hash match); keeping ${version}`,
+    )
+  }
+
   const flags = options.deployFlags ?? []
   const env: NodeJS.ProcessEnv = {
     ...options.env,
     RELEASE_VERSION: version,
     RELEASE_CHANNEL: channel,
+    RELEASE_VERSION_BUMPED: versionBumped ? "1" : "0",
   }
 
   const allSnapshots: FileSnapshot[] = []
@@ -297,6 +516,7 @@ export async function runPipeline(
   let gitState: GitReleaseState | null = null
   const completedGit: CompletedProjectGit[] = []
   let rolledBack = false
+  let lastBuild = resolution.previous.build
 
   const restoreOnFailure = (): void => {
     if (rolledBack) return
@@ -310,19 +530,63 @@ export async function runPipeline(
     for (const plan of plans) {
       const paths = collectRollbackPaths(plan)
       stampedPaths.push(...collectStampPaths(plan.stamp, plan.root))
+      if (plan.buildInfo.enabled) {
+        stampedPaths.push(resolveBuildInfoPath(plan.root, plan.buildInfo.path))
+      }
       allSnapshots.push(...snapshotFiles(paths))
 
       if (options.dryRun) {
         console.log(`[dry-run] stamp ${plan.id} → ${version}`)
+        stampBuildInfoForPlan(
+          plan,
+          version,
+          contentHash,
+          plan.buildInfo.enabled
+            && plan.buildInfo.incrementOn.includes("release")
+            && !options.stampOnly,
+          true,
+        )
         continue
       }
 
       stampAll(plan.stamp, version, plan.root)
-      console.log(`Stamped ${plan.id} → ${version}`)
+      const incrementBuild =
+        plan.buildInfo.enabled
+        && plan.buildInfo.incrementOn.includes("release")
+        && !options.stampOnly
+      const buildDoc = stampBuildInfoForPlan(
+        plan,
+        version,
+        // Prefer per-project hash when that project has its own gate paths.
+        plan.versionGate.paths.length > 0
+          ? hashContentPaths({
+            rootDir: plan.root,
+            paths: plan.versionGate.paths,
+            ignore: plan.versionGate.ignore,
+          })
+          : contentHash,
+        incrementBuild,
+        false,
+      )
+      if (buildDoc) {
+        lastBuild = buildDoc.build
+        console.log(
+          `Stamped ${plan.id} → ${version} (build ${buildDoc.build})`,
+        )
+      } else {
+        console.log(`Stamped ${plan.id} → ${version}`)
+      }
     }
 
     if (options.stampOnly) {
-      return { version, stampedPaths, gitState: null }
+      return {
+        version,
+        versionBumped: false,
+        contentHash,
+        build: lastBuild,
+        stampedPaths,
+        gitState: null,
+      }
     }
 
     if (!options.dryRun) {
@@ -374,19 +638,26 @@ export async function runPipeline(
         const branch = requireCurrentBranch(cwd)
         const tagName = resolveTemplate(plan.git.tagTemplate, version)
         gitState = createGitReleaseState(branch, version, tagName)
-        const commitMsg = resolveTemplate(plan.git.commitTemplate, version)
+        const commitMsg = versionBumped
+          ? resolveTemplate(plan.git.commitTemplate, version)
+          : `chore: build ${lastBuild} (${version})`
         const paths = [
           ...collectStampPaths(plan.stamp, plan.root).map((p) =>
             path.relative(cwd, p) || p,
           ),
           ...plan.git.extraPaths,
+          ...(plan.buildInfo.enabled ? [plan.buildInfo.path] : []),
         ]
         const head = getGitHead(cwd)
 
         try {
           commitRelease(commitMsg, paths, cwd, gitState)
-          createTag(tagName, cwd, gitState)
-          pushRelease(branch, tagName, cwd, gitState, plan.git.remote)
+          if (versionBumped) {
+            createTag(tagName, cwd, gitState)
+            pushRelease(branch, tagName, cwd, gitState, plan.git.remote)
+          } else if (gitState.commitCreated) {
+            pushBranch(branch, cwd, gitState, plan.git.remote)
+          }
         } catch (err) {
           if (plan.git.rollbackOnDeployFailure) {
             if (gitState.branchPushed || gitState.tagPushed) {
@@ -408,25 +679,32 @@ export async function runPipeline(
             tagName,
           )
           gitState = state
-          const commitMsg = resolveTemplate(plan.git.commitTemplate, version)
+          const commitMsg = versionBumped
+            ? resolveTemplate(plan.git.commitTemplate, version)
+            : `chore: build ${lastBuild} (${version})`
           const paths = [
             ...collectStampPaths(plan.stamp, plan.root).map((p) =>
               path.relative(plan.root, p) || path.basename(p),
             ),
             ...plan.git.extraPaths,
+            ...(plan.buildInfo.enabled ? [plan.buildInfo.path] : []),
           ]
           const head = getGitHead(plan.root)
 
           try {
             commitRelease(commitMsg, paths, plan.root, state)
-            createTag(tagName, plan.root, state)
-            pushRelease(
-              projectBranch,
-              tagName,
-              plan.root,
-              state,
-              plan.git.remote,
-            )
+            if (versionBumped) {
+              createTag(tagName, plan.root, state)
+              pushRelease(
+                projectBranch,
+                tagName,
+                plan.root,
+                state,
+                plan.git.remote,
+              )
+            } else if (state.commitCreated) {
+              pushBranch(projectBranch, plan.root, state, plan.git.remote)
+            }
             completedGit.push({
               state,
               head,
@@ -449,7 +727,14 @@ export async function runPipeline(
       }
     }
 
-    return { version, stampedPaths, gitState }
+    return {
+      version,
+      versionBumped,
+      contentHash,
+      build: lastBuild,
+      stampedPaths,
+      gitState,
+    }
   } catch (err) {
     restoreOnFailure()
     throw err

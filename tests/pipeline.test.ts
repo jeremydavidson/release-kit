@@ -3,8 +3,14 @@ import os from "node:os"
 import path from "node:path"
 import { afterEach, describe, expect, it } from "vitest"
 
+import { readBuildInfo } from "../src/build-info.js"
 import { parseReleaseConfig } from "../src/config.js"
-import { resolveReleaseVersion, runPipeline } from "../src/pipeline.js"
+import { hashContentPaths } from "../src/content-hash.js"
+import {
+  resolveReleaseVersion,
+  resolveVersionResolution,
+  runPipeline,
+} from "../src/pipeline.js"
 import { readPackageVersion } from "../src/stamp.js"
 
 let tempDir: string | undefined
@@ -222,5 +228,53 @@ describe("runPipeline stampOnly", () => {
 
     expect(readPackageVersion(cwd)).toBe("1.0.018")
     expect(fs.readFileSync(lockfile, "utf8")).toBe("BEFORE\n")
+  })
+
+  it("skips semver bump when versionGate hash matches and increments build", async () => {
+    const cwd = makeProject()
+    fs.mkdirSync(path.join(cwd, "packages/sdk"), { recursive: true })
+    fs.writeFileSync(path.join(cwd, "packages/sdk/index.ts"), "export {}\n")
+    const hash = hashContentPaths({
+      rootDir: cwd,
+      paths: ["packages/sdk"],
+    })
+    fs.writeFileSync(
+      path.join(cwd, "build-info.json"),
+      JSON.stringify({
+        version: "1.0.018",
+        build: 10,
+        builtAt: "2026-01-01T00:00:00.000Z",
+        contentHash: hash,
+        gitSha: "abc",
+      }, null, 2) + "\n",
+    )
+    const config = parseReleaseConfig({
+      versionStyle: { padPatch: true },
+      buildInfo: { enabled: true },
+      versionGate: { paths: ["packages/sdk"] },
+      stamp: [{ type: "packageJson", path: "package.json" }],
+    })
+
+    const resolution = resolveVersionResolution({
+      cwd,
+      config,
+      bump: "patch",
+      channel: "prod",
+    })
+    expect(resolution.versionBumped).toBe(false)
+    expect(resolution.version).toBe("1.0.018")
+
+    const result = await runPipeline({
+      cwd,
+      config,
+      bump: "patch",
+      channel: "prod",
+      skipGit: true,
+      skipDeploy: true,
+      allowDirty: true,
+    })
+    expect(result.versionBumped).toBe(false)
+    expect(readPackageVersion(cwd)).toBe("1.0.018")
+    expect(readBuildInfo(path.join(cwd, "build-info.json")).build).toBe(11)
   })
 })

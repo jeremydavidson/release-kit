@@ -1,6 +1,7 @@
 import * as p from "@clack/prompts"
 import { Command } from "commander"
 import pc from "picocolors"
+import path from "node:path"
 import { createInterface } from "node:readline"
 
 import { loadReleaseConfig } from "./config.js"
@@ -85,10 +86,14 @@ function collectDeployFlags(argv: string[]): string[] {
           "dry-run",
           "stamp-only",
           "allow-dirty",
+          "force-bump",
           "version",
           "cwd",
           "json",
           "yes",
+          "increment",
+          "write",
+          "project",
         ].includes(name) &&
         !name.includes("=")
       ) {
@@ -108,6 +113,7 @@ async function cmdRelease(opts: {
   skipDeploy?: boolean
   dryRun?: boolean
   allowDirty?: boolean
+  forceBump?: boolean
   cwd?: string
   version?: string
 }): Promise<void> {
@@ -144,17 +150,24 @@ async function cmdRelease(opts: {
 
   const deployFlags = collectDeployFlags(process.argv.slice(2))
 
-  const { resolveReleaseVersion } = await import("./pipeline.js")
-  const version = resolveReleaseVersion({
+  const { resolveVersionResolution } = await import("./pipeline.js")
+  const resolution = resolveVersionResolution({
     cwd,
     config,
     bump,
     channel,
     version: opts.version,
+    forceBump: opts.forceBump,
   })
 
-  console.log(`Next version: ${pc.bold(version)}`)
-  const ok = await confirmRelease(version, Boolean(opts.yes))
+  if (resolution.versionBumped) {
+    console.log(`Next version: ${pc.bold(resolution.version)}`)
+  } else {
+    console.log(
+      `Platform version unchanged: ${pc.bold(resolution.version)} (build will increment)`,
+    )
+  }
+  const ok = await confirmRelease(resolution.version, Boolean(opts.yes))
   if (!ok) {
     p.cancel("Release cancelled.")
     process.exit(0)
@@ -165,7 +178,8 @@ async function cmdRelease(opts: {
     config,
     bump,
     channel,
-    version,
+    version: opts.version,
+    forceBump: opts.forceBump,
     deployFlags,
     skipGit: opts.skipGit,
     skipDeploy: opts.skipDeploy,
@@ -173,7 +187,108 @@ async function cmdRelease(opts: {
     allowDirty: opts.allowDirty,
   })
 
-  p.outro(pc.green(`Released ${result.version}`))
+  if (result.versionBumped) {
+    p.outro(pc.green(`Released ${result.version} (build ${result.build})`))
+  } else {
+    p.outro(
+      pc.green(
+        `Build ${result.build} at ${result.version} (no platform tag)`,
+      ),
+    )
+  }
+}
+
+async function cmdBuild(opts: {
+  config?: string
+  cwd?: string
+  increment?: boolean
+  write?: boolean
+  dryRun?: boolean
+  json?: boolean
+  project?: string
+}): Promise<void> {
+  const cwd = opts.cwd ?? process.cwd()
+  const { config, path: configPath } = await loadReleaseConfig(cwd, opts.config)
+  const { hashContentPaths } = await import("./content-hash.js")
+  const {
+    readBuildInfo,
+    resolveBuildInfoPath,
+    writeBuildInfo,
+    nextBuildInfo,
+  } = await import("./build-info.js")
+  const { readPackageVersion } = await import("./stamp.js")
+  const { getGitHead } = await import("./git.js")
+  const { incrementBuildInfo } = await import("./pipeline.js")
+  const { resolveProjects, isMultiProject } = await import("./config.js")
+
+  if (opts.increment) {
+    const doc = incrementBuildInfo({
+      cwd,
+      config,
+      dryRun: opts.dryRun,
+      projectId: opts.project,
+    })
+    if (opts.json) {
+      console.log(JSON.stringify(doc, null, 2))
+    }
+    return
+  }
+
+  const projects = isMultiProject(config) ? resolveProjects(config) : null
+  const project = opts.project
+    ? projects?.find((entry) => entry.id === opts.project)
+    : null
+  if (opts.project && !project) {
+    throw new Error(`Unknown project id: ${opts.project}`)
+  }
+  const root = project
+    ? path.join(cwd, project.cwd)
+    : cwd
+  const buildInfoCfg = {
+    ...config.buildInfo,
+    ...(project?.buildInfo ?? {}),
+  }
+  const versionGate = {
+    ...config.versionGate,
+    ...(project?.versionGate ?? {}),
+  }
+  const packageJsonPath = project ? "package.json" : config.packageJsonPath
+  const version = readPackageVersion(root, packageJsonPath)
+  const contentHash =
+    versionGate.paths.length > 0
+      ? hashContentPaths({
+        rootDir: root,
+        paths: versionGate.paths,
+        ignore: versionGate.ignore,
+      })
+      : ""
+  const filePath = resolveBuildInfoPath(root, buildInfoCfg.path)
+  const previous = readBuildInfo(filePath, version)
+  const head = getGitHead(root)
+  const document = nextBuildInfo({
+    previous,
+    version,
+    contentHash: contentHash || previous.contentHash,
+    gitSha: head ? head.slice(0, 7) : "",
+    incrementBuild: false,
+  })
+
+  if (configPath && !opts.json) {
+    console.log(pc.dim(`Config: ${configPath}`))
+  }
+  if (opts.write && !opts.dryRun) {
+    if (!buildInfoCfg.enabled) {
+      throw new Error("buildInfo.enabled is false; enable it before --write")
+    }
+    writeBuildInfo(filePath, document)
+  }
+  if (opts.json) {
+    console.log(JSON.stringify(document, null, 2))
+  } else {
+    console.log(
+      `version=${document.version} build=${document.build} hash=${document.contentHash || "(none)"}`,
+    )
+  }
 }
 
 async function cmdSync(opts: {
@@ -225,7 +340,7 @@ program
     "Unified local release toolkit: bump, stamp, deploy hooks, git tag/push",
   )
   // Keep toolkit version on -V only so subcommands can own `--version <semver>`.
-  .version("0.1.0", "-V, --releasekit-version")
+  .version("1.1.0", "-V, --releasekit-version")
 
 program
   .command("release")
@@ -239,6 +354,10 @@ program
   .option("--skip-deploy", "Skip deploy hooks")
   .option("--dry-run", "Print actions without writing")
   .option("--allow-dirty", "Allow release with a dirty worktree")
+  .option(
+    "--force-bump",
+    "Bump platform semver even when versionGate content hash matches",
+  )
   .option("--cwd <dir>", "Working directory")
   .allowUnknownOption(true)
   .allowExcessArguments(true)
@@ -260,6 +379,27 @@ program
   .action(async (opts) => {
     try {
       await cmdSync(opts)
+    } catch (err) {
+      console.error(err instanceof Error ? err.message : err)
+      process.exitCode = 1
+    }
+  })
+
+program
+  .command("build")
+  .description(
+    "Compute versionGate content hash / print or increment build-info.json",
+  )
+  .option("-c, --config <path>", "Path to release.config.*")
+  .option("--cwd <dir>", "Working directory")
+  .option("--project <id>", "Multi-project id (e.g. limetry)")
+  .option("--increment", "Bump build counter (deploy-only footers)")
+  .option("--write", "Write build-info.json without incrementing build")
+  .option("--dry-run", "Print actions without writing")
+  .option("--json", "Emit JSON")
+  .action(async (opts) => {
+    try {
+      await cmdBuild(opts)
     } catch (err) {
       console.error(err instanceof Error ? err.message : err)
       process.exitCode = 1

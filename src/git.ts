@@ -184,6 +184,20 @@ export function pushRelease(
 }
 
 /**
+ * Pushes only the branch (no tag). Used when build-info changes without a
+ * platform semver bump.
+ */
+export function pushBranch(
+  branch: string,
+  cwd: string,
+  state: GitReleaseState,
+  remote = "origin",
+): void {
+  runGit(["push", remote, branch], cwd, { inherit: true })
+  state.branchPushed = true
+}
+
+/**
  * Local rollback that preserves unrelated worktree edits:
  * deletes the release tag and resets HEAD with --mixed (not --hard).
  */

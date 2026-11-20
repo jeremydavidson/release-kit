@@ -31,6 +31,7 @@ export {
   getGitHead,
   getReleaseStatus,
   isWorkingTreeDirty,
+  pushBranch,
   pushRelease,
   requireCurrentBranch,
   resolveTemplate,
@@ -52,18 +53,38 @@ export {
   parseReleaseConfig,
   releaseConfigSchema,
   resolveProjects,
+  type BuildInfoConfig,
   type ChannelConfig,
   type DeployHook,
   type ProjectConfig,
   type ReleaseConfig,
   type ReleaseConfigInput,
+  type VersionGateConfig,
 } from "./config.js"
+
+export {
+  hashContentPaths,
+  matchGlob,
+  type ContentHashOptions,
+} from "./content-hash.js"
+
+export {
+  DEFAULT_BUILD_INFO_PATH,
+  nextBuildInfo,
+  readBuildInfo,
+  resolveBuildInfoPath,
+  writeBuildInfo,
+  type BuildInfoDocument,
+} from "./build-info.js"
 
 export {
   assertChannelBranch,
   collectRollbackPaths,
+  incrementBuildInfo,
   resolveReleaseVersion,
+  resolveVersionResolution,
   runPipeline,
   type PipelineOptions,
   type PipelineResult,
+  type VersionResolution,
 } from "./pipeline.js"

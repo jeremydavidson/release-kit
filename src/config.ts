@@ -67,6 +67,27 @@ const gitConfigSchema = z.object({
   remote: z.string().default("origin"),
 })
 
+const buildInfoSchema = z.object({
+  /** When false, skip build-info.json entirely (default). */
+  enabled: z.boolean().default(false),
+  /** Repo-relative path to build-info.json. */
+  path: z.string().default("build-info.json"),
+  /** When to bump the monotonic build counter. */
+  incrementOn: z
+    .array(z.enum(["release", "deploy"]))
+    .default(["release", "deploy"]),
+})
+
+const versionGateSchema = z.object({
+  /**
+   * Include paths (files/dirs). Platform semver bumps only when the content
+   * hash of these paths changes vs build-info.contentHash.
+   */
+  paths: z.array(z.string()).default([]),
+  /** Extra ignore globs applied while hashing. */
+  ignore: z.array(z.string()).default([]),
+})
+
 const projectSchema = z.object({
   id: z.string().min(1),
   cwd: z.string().min(1),
@@ -75,6 +96,8 @@ const projectSchema = z.object({
   qualityGate: z.string().optional(),
   verify: z.string().optional(),
   git: gitConfigSchema.partial().optional(),
+  buildInfo: buildInfoSchema.partial().optional(),
+  versionGate: versionGateSchema.partial().optional(),
 })
 
 export const releaseConfigSchema = z.object({
@@ -92,6 +115,8 @@ export const releaseConfigSchema = z.object({
   deploy: z.array(deployHookSchema).default([]),
   verify: z.string().optional(),
   git: gitConfigSchema.default({}),
+  buildInfo: buildInfoSchema.default({}),
+  versionGate: versionGateSchema.default({}),
   /**
    * Multi-project / workspace mode (e.g. limetry-workspace).
    * When set, pipeline runs stamp/deploy/git per child cwd.
@@ -107,6 +132,8 @@ export type ReleaseConfig = z.output<typeof releaseConfigSchema>
 export type DeployHook = z.output<typeof deployHookSchema>
 export type ChannelConfig = z.output<typeof channelSchema>
 export type ProjectConfig = z.output<typeof projectSchema>
+export type BuildInfoConfig = z.output<typeof buildInfoSchema>
+export type VersionGateConfig = z.output<typeof versionGateSchema>
 
 export const CONFIG_FILENAMES = [
   "releasekit.config.json",

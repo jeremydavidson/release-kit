@@ -202,8 +202,16 @@ Ship `shell/release-prompt.zsh` plus a ready-to-paste snippet at
 
 Detection walks upward from `$PWD` for **`releasekit.config.json`** (same as the CLI),
 then legacy `release.config.*` / `scripts/sync-version.ts` / `scripts/release.ts`.
-It does **not** look for a package.json dependency. Git status uses the enclosing
-repo root, so nested package configs (e.g. `tools/releasekit/`) still work.
+It does **not** look for a package.json dependency.
+
+Git status uses each **project `cwd`** when the config is multi-project: inside one
+child checkout you see that repo’s `[need-rel+N]` / `[in-sync...]`; at the parent
+config directory the prompt aggregates all project repos (need-rel if any child
+needs a release). Single-project configs still use the config directory’s git root.
+
+Call `_releasekit_do_release_prompt` with `$PWD` (the default) — do not pass the
+config directory as the start path, or multi-project resolution will always
+aggregate.
 
 Or use the CLI: `releasekit status` (same semantics as a one-liner).
 

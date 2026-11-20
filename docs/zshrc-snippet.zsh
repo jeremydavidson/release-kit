@@ -1,6 +1,9 @@
 # releasekit zsh RPROMPT snippet — paste into ~/.zshrc (do not replace the whole file).
 # Place AFTER oh-my-zsh (or any theme that sets RPROMPT) so it is not overwritten.
 # Prefers a repo-local copy of the prompt helper, then the globally linked package.
+#
+# Pass $PWD (default) into the helper so multi-project configs resolve the
+# project you are in — do not pass the config directory as the start path.
 
 setopt prompt_subst
 
@@ -34,7 +37,8 @@ releasekit_prompt() {
   do
     [[ -f "$candidate" ]] || continue
     source "$candidate"
-    _releasekit_do_release_prompt "$config_dir"
+    # Use $PWD so multi-project configs pick the child repo (or aggregate at root).
+    _releasekit_do_release_prompt
     return
   done
 }

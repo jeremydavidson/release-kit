@@ -133,10 +133,10 @@ When `buildInfo.enabled` is true, releasekit maintains a committed `build-info.j
 | Field | Role |
 | -------- | ------ |
 | `version` | Platform semver (mirrors root `package.json`) |
-| `build` | Monotonic counter for site/app footers (no git tag required) |
+| `build` | Per-version counter for site/app footers (no git tag required); resets to `1` whenever `version` changes |
 | `contentHash` | Hash of `versionGate.paths` at last write |
 
-`versionGate.paths` is an **include** list. On `release`, platform semver bumps **only** when that hash differs from `build-info.contentHash` (or `--force-bump` / explicit `--version`). Build still increments. Git **tags** only when semver actually bumped; build-only commits push the branch without a new `v*` tag.
+`versionGate.paths` is an **include** list. On `release`, platform semver bumps **only** when that hash differs from `build-info.contentHash` (or `--force-bump` / explicit `--version`). Build still increments on the same version, or resets to `1` on a version bump. Git **tags** only when semver actually bumped; build-only commits push the branch without a new `v*` tag.
 
 ```json
 {

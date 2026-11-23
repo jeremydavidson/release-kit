@@ -81,6 +81,10 @@ export function writeBuildInfo(
 /**
  * Builds the next build-info document.
  *
+ * Build counters are per platform version: when `version` changes and
+ * `incrementBuild` is true, build resets to `1`. Same-version increments
+ * continue from `previous.build + 1`.
+ *
  * @param input - Prior doc, next version/hash, whether to increment build.
  * @returns Next document.
  */
@@ -92,11 +96,16 @@ export function nextBuildInfo(input: {
   incrementBuild: boolean
   builtAt?: string
 }): BuildInfoDocument {
+  let build = input.previous.build
+  if (input.incrementBuild) {
+    build =
+      input.version !== input.previous.version
+        ? 1
+        : input.previous.build + 1
+  }
   return {
     version: input.version,
-    build: input.incrementBuild
-      ? input.previous.build + 1
-      : input.previous.build,
+    build,
     builtAt: input.builtAt ?? new Date().toISOString(),
     contentHash: input.contentHash,
     gitSha: input.gitSha,

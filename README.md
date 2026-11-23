@@ -109,7 +109,7 @@ See `releasekit.config.example.json` in this package. Legacy `release.config.*` 
 ### Stamp targets
 
 | type | writes |
-|------|--------|
+| ------ | -------- |
 | `packageJson` | `version` field |
 | `tsConst` | `export const APP_VERSION = "…"` (or `exportName`) |
 | `versionJson` | JSON key (default `version`) |
@@ -131,7 +131,7 @@ When `buildInfo.enabled` is true, releasekit maintains a committed `build-info.j
 ```
 
 | Field | Role |
-|--------|------|
+| -------- | ------ |
 | `version` | Platform semver (mirrors root `package.json`) |
 | `build` | Monotonic counter for site/app footers (no git tag required) |
 | `contentHash` | Hash of `versionGate.paths` at last write |

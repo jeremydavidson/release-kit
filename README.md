@@ -138,6 +138,8 @@ When `buildInfo.enabled` is true, releasekit maintains a committed `build-info.j
 
 `versionGate.paths` is an **include** list. On `release`, platform semver bumps **only** when that hash differs from `build-info.contentHash` (or `--force-bump` / explicit `--version`). Build still increments on the same version, or resets to `1` on a version bump. Git **tags** only when semver actually bumped; build-only commits push the branch without a new `v*` tag.
 
+**Ignore stamp/align outputs** in `versionGate.ignore` (compatibility modules, embedded `build-info` files, version label helpers). If those stay inside the hash, every release rewrites them and the next release always looks like a content change — endless patch bumps and publishes. After changing `paths` / `ignore`, re-baseline `build-info.contentHash` (or expect one transitional bump).
+
 ```json
 {
   "buildInfo": {

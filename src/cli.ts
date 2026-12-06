@@ -4,12 +4,22 @@ import pc from "picocolors"
 import path from "node:path"
 import { createInterface } from "node:readline"
 
-import { loadReleaseConfig } from "./config.js"
 import {
+  isMultiProject,
+  loadReleaseConfig,
+  resolveProjects,
+  type ProjectConfig,
+  type ReleaseConfig,
+  type VersionGateConfig,
+} from "./config.js"
+import {
+  aggregateReleaseStatuses,
   formatStatusLine,
   getReleaseStatus,
   isWorkingTreeDirty,
   requireCurrentBranch,
+  type ReleaseStatus,
+  type ReleaseStatusOptions,
 } from "./git.js"
 import { runPipeline } from "./pipeline.js"
 import {
@@ -321,12 +331,71 @@ async function cmdSync(opts: {
   p.outro(pc.green(`Stamped ${result.version}`))
 }
 
+function statusOptionsFor(
+  config: ReleaseConfig,
+  project?: ProjectConfig,
+): ReleaseStatusOptions {
+  const buildInfo = {
+    enabled: project?.buildInfo?.enabled ?? config.buildInfo.enabled,
+    path: project?.buildInfo?.path ?? config.buildInfo.path,
+  }
+  const versionGate: VersionGateConfig = {
+    paths: project?.versionGate?.paths ?? config.versionGate.paths,
+    ignore: project?.versionGate?.ignore ?? config.versionGate.ignore,
+  }
+  return {
+    buildInfoEnabled: buildInfo.enabled,
+    buildInfoPath: buildInfo.path,
+    versionGate,
+  }
+}
+
+function projectRootFor(
+  configDir: string,
+  project: ProjectConfig,
+): string {
+  return path.isAbsolute(project.cwd)
+    ? project.cwd
+    : path.join(configDir, project.cwd)
+}
+
+async function resolveConfiguredStatus(cwd: string): Promise<ReleaseStatus> {
+  try {
+    const { config, path: configPath } = await loadReleaseConfig(cwd)
+    if (!configPath) {
+      // No releasekit config in parents — fall back to commits-since-tag.
+      return getReleaseStatus(cwd)
+    }
+    const configDir = path.dirname(configPath)
+    if (isMultiProject(config)) {
+      const projects = resolveProjects(config)
+      const matched = projects.filter((project) => {
+        const root = projectRootFor(configDir, project)
+        return cwd === root || cwd.startsWith(`${root}${path.sep}`)
+      })
+      const targets = matched.length > 0 ? matched : projects
+      const statuses = targets.map((project) =>
+        getReleaseStatus(
+          projectRootFor(configDir, project),
+          statusOptionsFor(config, project),
+        ),
+      )
+      return statuses.length === 1
+        ? statuses[0]!
+        : aggregateReleaseStatuses(statuses)
+    }
+    return getReleaseStatus(cwd, statusOptionsFor(config))
+  } catch {
+    return getReleaseStatus(cwd)
+  }
+}
+
 async function cmdStatus(opts: {
   cwd?: string
   json?: boolean
 }): Promise<void> {
-  const cwd = opts.cwd ?? process.cwd()
-  const status = getReleaseStatus(cwd)
+  const cwd = path.resolve(opts.cwd ?? process.cwd())
+  const status = await resolveConfiguredStatus(cwd)
   if (opts.json) {
     console.log(JSON.stringify(status, null, 2))
     return
@@ -343,7 +412,7 @@ program
     "Unified local release toolkit: bump, stamp, deploy hooks, git tag/push",
   )
   // Keep toolkit version on -V only so subcommands can own `--version <semver>`.
-  .version("1.1.0", "-V, --releasekit-version")
+  .version("1.1.3", "-V, --releasekit-version")
 
 program
   .command("release")
@@ -412,7 +481,7 @@ program
 program
   .command("status")
   .description(
-    "Commits since last release tag (for zsh prompt / CI checks)",
+    "Deploy readiness for zsh prompts (commits since build-info stamp, else since tag)",
   )
   .option("--cwd <dir>", "Working directory")
   .option("--json", "Emit JSON instead of a one-line status")

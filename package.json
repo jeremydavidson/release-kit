@@ -1,6 +1,6 @@
 {
   "name": "@jeremydavidson/releasekit",
-  "version": "1.1.2",
+  "version": "1.1.3",
   "description": "Unified local release toolkit: semver bump, stamp, build-info, deploy hooks, git tag/push",
   "type": "module",
   "bin": "./dist/cli.js",

@@ -1,4 +1,8 @@
 import { execFileSync, execSync } from "node:child_process"
+import path from "node:path"
+
+import { readBuildInfo, resolveBuildInfoPath } from "./build-info.js"
+import { hashContentPaths } from "./content-hash.js"
 
 export type GitReleaseState = {
   branch: string
@@ -262,11 +266,47 @@ export function rollbackGitRelease(
   rollbackLocalGit(state, gitHead, cwd)
 }
 
+export type ReleaseStatusMode = "build-info" | "commits-since-tag"
+
 export type ReleaseStatus = {
   lastRef: string | null
+  /**
+   * Commits since last deploy stamp (`build-info.gitSha`) in `build-info`
+   * mode, otherwise commits since the last release tag/ref.
+   */
   commitsSince: number
   unpushed: number
+  /**
+   * True when no deploy/release action is needed.
+   *
+   * With `buildInfo` enabled, this means HEAD is the last commit that touched
+   * `build-info.json` (build-only deploys clear need-rel without a new semver
+   * tag). Without build-info, this is zero commits since the last tag.
+   */
   inSync: boolean
+  /** True when HEAD has moved past the last build-info stamp commit. */
+  deployNeeded: boolean
+  /** How {@link inSync} / {@link deployNeeded} were decided. */
+  mode: ReleaseStatusMode
+  /** Live versionGate hash when paths are configured (informational). */
+  contentHash?: string
+  /** Stored `build-info.contentHash` when paths are configured. */
+  storedHash?: string
+  /** Multi-project aggregate: how many child projects need a deploy. */
+  projectsNeedingDeploy?: number
+}
+
+export type ReleaseStatusOptions = {
+  tagMatch?: string
+  commitGreps?: string[]
+  /**
+   * Informational versionGate paths (included in JSON status). Deploy
+   * readiness with build-info enabled uses the last build-info stamp commit,
+   * not this hash.
+   */
+  versionGate?: { paths: readonly string[]; ignore?: readonly string[] }
+  buildInfoEnabled?: boolean
+  buildInfoPath?: string
 }
 
 const DEFAULT_COMMIT_GREPS = ["^chore: release ", "^chore: released "]
@@ -304,55 +344,195 @@ export function findLastReleaseRef(
   return null
 }
 
+function countUnpushed(cwd: string): number {
+  try {
+    const unpushed = Number.parseInt(
+      runGit(["rev-list", "--count", "@{u}..HEAD"], cwd).trim(),
+      10,
+    )
+    return Number.isFinite(unpushed) ? unpushed : 0
+  } catch {
+    return 0
+  }
+}
+
+function countCommitsBetween(cwd: string, fromRef: string): number {
+  try {
+    const count = Number.parseInt(
+      runGit(["rev-list", "--count", `${fromRef}..HEAD`], cwd).trim(),
+      10,
+    )
+    return Number.isFinite(count) ? count : 0
+  } catch {
+    return 0
+  }
+}
+
+/**
+ * Commit that last touched build-info.json.
+ *
+ * Prefer this over the `gitSha` field inside the file: stamps record HEAD
+ * before the release commit is created, so the field is always one commit
+ * behind after a successful deploy that commits build-info.
+ */
+function findBuildInfoStampCommit(
+  cwd: string,
+  buildInfoFile: string,
+): string | null {
+  try {
+    const rel = path.relative(cwd, buildInfoFile) || buildInfoFile
+    const sha = runGit(["log", "-1", "--format=%H", "--", rel], cwd).trim()
+    return sha || null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Release / deploy readiness for prompts and CI.
+ *
+ * When `buildInfo` is enabled, compare HEAD to the last commit that touched
+ * `build-info.json` so build-only deploys clear `need-rel` without a new
+ * platform tag. Otherwise fall back to commits since the last release tag.
+ */
 export function getReleaseStatus(
   cwd: string,
-  options?: { tagMatch?: string; commitGreps?: string[] },
+  options?: ReleaseStatusOptions,
 ): ReleaseStatus {
   const lastRef = findLastReleaseRef(
     cwd,
     options?.tagMatch,
     options?.commitGreps,
   )
+  const unpushed = countUnpushed(cwd)
+
+  let commitsSinceTag = 0
+  if (lastRef) {
+    commitsSinceTag = countCommitsBetween(cwd, lastRef)
+  }
+
+  if (options?.buildInfoEnabled) {
+    const buildInfoFile = resolveBuildInfoPath(cwd, options?.buildInfoPath)
+    const stored = readBuildInfo(buildInfoFile)
+    const stampCommit = findBuildInfoStampCommit(cwd, buildInfoFile)
+    const commitsSince = stampCommit
+      ? countCommitsBetween(cwd, stampCommit)
+      : commitsSinceTag
+    const deployNeeded = stampCommit == null || commitsSince > 0
+
+    const gatePaths = options?.versionGate?.paths ?? []
+    let contentHash: string | undefined
+    let storedHash: string | undefined
+    if (gatePaths.length > 0) {
+      contentHash = hashContentPaths({
+        rootDir: cwd,
+        paths: gatePaths,
+        ignore: options?.versionGate?.ignore ?? [],
+      })
+      storedHash = stored.contentHash
+    }
+
+    return {
+      lastRef,
+      commitsSince,
+      unpushed,
+      inSync: !deployNeeded,
+      deployNeeded,
+      mode: "build-info",
+      contentHash,
+      storedHash,
+    }
+  }
 
   if (!lastRef) {
-    return { lastRef: null, commitsSince: 0, unpushed: 0, inSync: true }
-  }
-
-  let commitsSince = 0
-  try {
-    commitsSince = Number.parseInt(
-      runGit(["rev-list", "--count", `${lastRef}..HEAD`], cwd).trim(),
-      10,
-    )
-  } catch {
-    commitsSince = 0
-  }
-
-  let unpushed = 0
-  try {
-    unpushed = Number.parseInt(
-      runGit(["rev-list", "--count", "@{u}..HEAD"], cwd).trim(),
-      10,
-    )
-  } catch {
-    unpushed = 0
+    return {
+      lastRef: null,
+      commitsSince: 0,
+      unpushed,
+      inSync: true,
+      deployNeeded: false,
+      mode: "commits-since-tag",
+    }
   }
 
   return {
     lastRef,
-    commitsSince: Number.isFinite(commitsSince) ? commitsSince : 0,
-    unpushed: Number.isFinite(unpushed) ? unpushed : 0,
-    inSync: commitsSince === 0,
+    commitsSince: commitsSinceTag,
+    unpushed,
+    inSync: commitsSinceTag === 0,
+    deployNeeded: commitsSinceTag > 0,
+    mode: "commits-since-tag",
+  }
+}
+
+/**
+ * Aggregate per-project statuses for a multi-project workspace prompt.
+ *
+ * @param statuses - Child project statuses.
+ * @returns Combined status line inputs.
+ */
+export function aggregateReleaseStatuses(
+  statuses: readonly ReleaseStatus[],
+): ReleaseStatus {
+  if (statuses.length === 0) {
+    return {
+      lastRef: null,
+      commitsSince: 0,
+      unpushed: 0,
+      inSync: true,
+      deployNeeded: false,
+      mode: "build-info",
+      projectsNeedingDeploy: 0,
+    }
+  }
+  const mode = statuses.every((status) => status.mode === "build-info")
+    ? "build-info"
+    : statuses.some((status) => status.mode === "build-info")
+      ? "build-info"
+      : "commits-since-tag"
+  const projectsNeedingDeploy = statuses.filter((status) => status.deployNeeded).length
+  const commitsSince = statuses.reduce((sum, status) => sum + status.commitsSince, 0)
+  const unpushed = statuses.reduce((sum, status) => sum + status.unpushed, 0)
+  const lastRef = statuses.map((status) => status.lastRef).find(Boolean) ?? null
+  const deployNeeded = projectsNeedingDeploy > 0
+  return {
+    lastRef,
+    commitsSince,
+    unpushed,
+    inSync: !deployNeeded,
+    deployNeeded,
+    mode,
+    projectsNeedingDeploy,
   }
 }
 
 /** Shell-friendly status line for prompts / scripting. */
 export function formatStatusLine(status: ReleaseStatus): string {
+  if (status.mode === "build-info") {
+    if (!status.deployNeeded) {
+      return status.unpushed > 0 ? `in-sync↑${status.unpushed}` : "in-sync"
+    }
+    // Multi-project aggregate: +N = projects needing deploy.
+    if (
+      status.projectsNeedingDeploy != null
+      && status.projectsNeedingDeploy > 1
+    ) {
+      const base = `need-rel+${status.projectsNeedingDeploy}`
+      return status.unpushed > 0 ? `${base}↑${status.unpushed}` : base
+    }
+    // Single project: +N = commits since last stamped deploy.
+    if (status.commitsSince > 0) {
+      const base = `need-rel+${status.commitsSince}`
+      return status.unpushed > 0 ? `${base}↑${status.unpushed}` : base
+    }
+    return status.unpushed > 0 ? `need-rel↑${status.unpushed}` : "need-rel"
+  }
+
   if (!status.lastRef) {
     return "no-release"
   }
   if (status.inSync) {
-    return "in-sync"
+    return status.unpushed > 0 ? `in-sync↑${status.unpushed}` : "in-sync"
   }
   if (status.unpushed > 0) {
     return `need-rel+${status.commitsSince}↑${status.unpushed}`

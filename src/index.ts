@@ -22,6 +22,7 @@ export {
 } from "./stamp.js"
 
 export {
+  aggregateReleaseStatuses,
   commitRelease,
   createGitReleaseState,
   createTag,
@@ -40,6 +41,8 @@ export {
   runShellCommand,
   type GitReleaseState,
   type ReleaseStatus,
+  type ReleaseStatusMode,
+  type ReleaseStatusOptions,
 } from "./git.js"
 
 export {

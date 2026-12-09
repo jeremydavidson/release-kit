@@ -1,6 +1,6 @@
 {
   "name": "@crossingcontour/release-kit",
-  "version": "1.1.4",
+  "version": "1.1.5",
   "description": "Config-driven local releases with version stamping, deploy hooks, and safe git operations",
   "type": "module",
   "bin": {

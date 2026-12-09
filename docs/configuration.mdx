@@ -29,8 +29,10 @@ channel may run.
 ## Deploy and verification
 
 `qualityGate`, `deploy`, and `verify` accept shell commands. Deploy hooks can
-be filtered by channel or by a flag such as `--aws`. release-kit sets
-`RELEASE_VERSION`, `RELEASE_CHANNEL`, and `RELEASE_VERSION_BUMPED` for hooks.
+be filtered by channel, by a flag such as `--aws`, or by
+`when.versionBumped` (run only when platform semver changed, or only when it
+did not). release-kit sets `RELEASE_VERSION`, `RELEASE_CHANNEL`, and
+`RELEASE_VERSION_BUMPED` for hooks.
 
 ## Content gating and build info
 

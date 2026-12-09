@@ -39,6 +39,8 @@ const deployWhenSchema = z
   .object({
     flag: z.string().optional(),
     channel: z.union([z.string(), z.array(z.string())]).optional(),
+    /** When true, only run if platform semver bumped; when false, only if not. */
+    versionBumped: z.boolean().optional(),
   })
   .optional()
 

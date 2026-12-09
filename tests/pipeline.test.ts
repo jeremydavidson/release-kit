@@ -321,6 +321,77 @@ describe("runPipeline stampOnly", () => {
     expect(fs.existsSync(path.join(cwd, "ignored"))).toBe(false)
   })
 
+  it("skips deploy hooks gated on versionBumped when the hash matches", async () => {
+    const cwd = makeProject()
+    fs.mkdirSync(path.join(cwd, "packages/sdk"), { recursive: true })
+    fs.writeFileSync(path.join(cwd, "packages/sdk/index.ts"), "export {}\n")
+    const hash = hashContentPaths({
+      rootDir: cwd,
+      paths: ["packages/sdk"],
+    })
+    fs.writeFileSync(
+      path.join(cwd, "build-info.json"),
+      JSON.stringify({
+        version: "1.0.018",
+        build: 10,
+        builtAt: "2026-01-01T00:00:00.000Z",
+        contentHash: hash,
+        gitSha: "abc",
+      }, null, 2) + "\n",
+    )
+    const config = parseReleaseConfig({
+      versionStyle: { padPatch: true },
+      buildInfo: { enabled: true },
+      versionGate: { paths: ["packages/sdk"] },
+      stamp: [{ type: "packageJson", path: "package.json" }],
+      deploy: [
+        {
+          id: "npm",
+          command: `node -e "require('fs').writeFileSync('published', 'yes')"`,
+          when: { versionBumped: true },
+        },
+      ],
+    })
+
+    const result = await runPipeline({
+      cwd,
+      config,
+      bump: "patch",
+      channel: "prod",
+      skipGit: true,
+      allowDirty: true,
+    })
+
+    expect(result.versionBumped).toBe(false)
+    expect(fs.existsSync(path.join(cwd, "published"))).toBe(false)
+  })
+
+  it("runs versionBumped deploy hooks when platform semver changes", async () => {
+    const cwd = makeProject()
+    const config = parseReleaseConfig({
+      stamp: [{ type: "packageJson", path: "package.json" }],
+      deploy: [
+        {
+          id: "npm",
+          command: `node -e "require('fs').writeFileSync('published', 'yes')"`,
+          when: { versionBumped: true },
+        },
+      ],
+    })
+
+    const result = await runPipeline({
+      cwd,
+      config,
+      bump: "patch",
+      channel: "prod",
+      skipGit: true,
+      allowDirty: true,
+    })
+
+    expect(result.versionBumped).toBe(true)
+    expect(fs.readFileSync(path.join(cwd, "published"), "utf8")).toBe("yes")
+  })
+
   it("restores stamps when a deploy hook fails", async () => {
     const cwd = makeProject()
     const config = parseReleaseConfig({

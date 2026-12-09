@@ -100,6 +100,7 @@ function shouldRunDeploy(
   hook: DeployHook,
   channel: string,
   flags: string[],
+  versionBumped: boolean,
 ): boolean {
   if (!hook.when) {
     return true
@@ -116,6 +117,12 @@ function shouldRunDeploy(
     if (!allowed.includes(channel)) {
       return false
     }
+  }
+  if (
+    hook.when.versionBumped !== undefined
+    && hook.when.versionBumped !== versionBumped
+  ) {
+    return false
   }
   return true
 }
@@ -592,7 +599,7 @@ export async function runPipeline(
     if (!options.skipDeploy && !options.dryRun) {
       for (const plan of plans) {
         for (const hook of plan.deploy) {
-          if (!shouldRunDeploy(hook, channel, flags)) {
+          if (!shouldRunDeploy(hook, channel, flags, versionBumped)) {
             continue
           }
           const hookCwd = hook.cwd

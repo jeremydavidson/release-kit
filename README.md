@@ -176,7 +176,7 @@ Hashing is content-based (sorted relative paths + file bytes), skips `node_modul
 
 `resolve version (hash gate) → stamp (+ build-info) → qualityGate? → deploy[] → verify? → git (tag iff bumped)`
 
-Deploy hooks with `when.flag` only run when that CLI flag is present (`--aws`, `--vercel`, …). Hooks with `when.channel` only run for matching channels.
+Deploy hooks with `when.flag` only run when that CLI flag is present (`--aws`, `--vercel`, …). Hooks with `when.channel` only run for matching channels. Use `when.versionBumped: true` to run only when platform semver changed (for example `npm publish` after a `versionGate` content change).
 
 On deploy failure with `rollbackOnDeployFailure: true`, stamped files (including `git.extraPaths` and build-info) are restored from snapshots.
 

@@ -154,6 +154,7 @@ export type VersionGateConfig = z.output<typeof versionGateSchema>
 export const CONFIG_FILENAMES = [
   "release-kit.config.json",
   // Legacy names (prefer release-kit.config.json)
+  "releasekit.config.json",
   "release.config.json",
   "release.config.ts",
   "release.config.mts",

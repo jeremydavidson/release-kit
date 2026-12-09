@@ -6,9 +6,10 @@
 # Emits literal %F{...}%f sequences (print -rn, not -P) so zsh prompt_subst
 # colors them with correct visible width (flush right).
 #
-# Detection: walks upward from cwd for release-kit.config.json / release.config.*
-# (same as the CLI). Status is delegated to `release-kit status` so the prompt
-# and CLI share one definition of "needs deploy".
+# Detection: walks upward from cwd for releasekit.config.json /
+# release-kit.config.json / release.config.* (same as the CLI). Status is
+# delegated to `release-kit status` so the prompt and CLI share one definition
+# of "needs deploy".
 #
 # Usage in ~/.zshrc (see docs/zshrc-snippet.zsh):
 #
@@ -20,8 +21,8 @@
 
 _release_kit_config_markers() {
   local dir=$1
-  [[ -f "$dir/release-kit.config.json" \
-     || -f "$dir/releasekit.config.json" \
+  [[ -f "$dir/releasekit.config.json" \
+     || -f "$dir/release-kit.config.json" \
      || -f "$dir/release.config.json" \
      || -f "$dir/release.config.ts" \
      || -f "$dir/release.config.mts" \

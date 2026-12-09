@@ -8,7 +8,7 @@ Unified **local** release toolkit: bump semver, stamp version files, run deploy 
 
 Config-driven local releases for applications, services, and multi-project
 workspaces. release-kit is MIT licensed and designed as a **global PATH CLI**:
-consumer repositories ship `release-kit.config.json` plus thin wrappers, not a
+consumer repositories ship `releasekit.config.json` plus thin wrappers, not a
 runtime dependency.
 
 [Documentation](./docs/index.mdx) ·
@@ -45,7 +45,7 @@ Clones of product repos **do not** need this package installed. Sync/status wrap
 
 Keep only:
 
-1. **`release-kit.config.json`** at the repo root (or a parent — the CLI walks upward).
+1. **`releasekit.config.json`** at the repo root (or a parent — the CLI walks upward).
 2. **Thin scripts** that call `release-kit` on PATH (see [`docs/thin-wrapper.example.ts`](./docs/thin-wrapper.example.ts)).
 3. **package.json scripts** such as `"release": "tsx scripts/sync-version.ts"` / `"sync-version": "…"`.
 
@@ -75,7 +75,7 @@ release-kit status               # one-line: in-sync | need-rel+N | need-rel+N�
 release-kit status --json
 ```
 
-Config discovery: look for `release-kit.config.json` in the cwd, then each parent directory up to the filesystem root. TypeScript configs load via **jiti** (bundled with the CLI).
+Config discovery: look for `releasekit.config.json` (or `release-kit.config.json`) in the cwd, then each parent directory up to the filesystem root. TypeScript configs load via **jiti** (bundled with the CLI).
 
 ### Security
 
@@ -86,7 +86,7 @@ trusted repositories and review configuration changes before executing them.
 
 ## Config schema
 
-Plain JSON at the repo root (preferred name **`release-kit.config.json`**):
+Plain JSON at the repo root (preferred name **`releasekit.config.json`**):
 
 ```json
 {
@@ -120,7 +120,7 @@ Plain JSON at the repo root (preferred name **`release-kit.config.json`**):
 }
 ```
 
-See `release-kit.config.example.json` in this package. Legacy `releasekit.config.json` and `release.config.*` filenames are still discovered as a fallback.
+See `releasekit.config.example.json` in this package. Alternate `release-kit.config.json` and legacy `release.config.*` filenames are still discovered as a fallback.
 
 ### Stamp targets
 
@@ -218,7 +218,7 @@ Ship `shell/release-prompt.zsh` plus a ready-to-paste snippet at
 [`docs/zshrc-snippet.zsh`](./docs/zshrc-snippet.zsh). **Copy the snippet into
 `~/.zshrc` after oh-my-zsh / your theme** — do not overwrite the whole file.
 
-Detection walks upward from `$PWD` for **`release-kit.config.json`** (same as the CLI),
+Detection walks upward from `$PWD` for **`releasekit.config.json`** (same as the CLI),
 then legacy `release.config.*` / `scripts/sync-version.ts` / `scripts/release.ts`.
 It does **not** look for a package.json dependency.
 
@@ -246,7 +246,7 @@ Or use the CLI: `release-kit status` (same semantics as a one-liner).
 ## Migration guide
 
 1. **Install the CLI globally** on maintainer machines (`npm link` from this package, later `npm i -g`).
-2. **Add `release-kit.config.json`** mapping your old hardcoded paths/commands.
+2. **Add `releasekit.config.json`** mapping your old hardcoded paths/commands.
 3. **Thin wrappers** — parse legacy flags, then `spawn` `release-kit` from PATH (soft-skip for sync/status). Copy [`docs/thin-wrapper.example.ts`](./docs/thin-wrapper.example.ts).
 4. **Remove** `@crossingcontour/release-kit` from package.json and any `vendor/*release-kit*.tgz`.
 5. **Port tests**: keep calling your old helpers until golden parity, then delete local `release-version.ts` when unused.

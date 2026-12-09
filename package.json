@@ -20,7 +20,7 @@
     "shell",
     "docs/thin-wrapper.example.ts",
     "docs/zshrc-snippet.zsh",
-    "release-kit.config.example.json"
+    "releasekit.config.example.json"
   ],
   "author": "Jeremy Davidson",
   "homepage": "https://github.com/jeremydavidson/release-kit#readme",

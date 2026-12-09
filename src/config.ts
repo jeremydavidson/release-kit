@@ -154,9 +154,10 @@ export type BuildInfoConfig = z.output<typeof buildInfoSchema>
 export type VersionGateConfig = z.output<typeof versionGateSchema>
 
 export const CONFIG_FILENAMES = [
-  "release-kit.config.json",
-  // Legacy names (prefer release-kit.config.json)
   "releasekit.config.json",
+  // Alternate hyphenated name
+  "release-kit.config.json",
+  // Legacy release.config.* names
   "release.config.json",
   "release.config.ts",
   "release.config.mts",
@@ -166,8 +167,8 @@ export const CONFIG_FILENAMES = [
 ] as const
 
 /**
- * Resolve release-kit.config.json (or legacy release.config.*) from `startDir`,
- * walking parents up to the filesystem root.
+ * Resolve releasekit.config.json (or release-kit.config.json / legacy
+ * release.config.*) from `startDir`, walking parents up to the filesystem root.
  */
 export function findConfigPath(startDir: string): string | null {
   let dir = path.resolve(startDir)

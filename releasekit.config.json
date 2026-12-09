@@ -17,7 +17,7 @@
       "package.json",
       "tsup.config.ts",
       "tsconfig.json",
-      "release-kit.config.example.json"
+      "releasekit.config.example.json"
     ],
     "ignore": [
       "**/*.md",

@@ -2,7 +2,7 @@
 # Place AFTER oh-my-zsh (or any theme that sets RPROMPT) so it is not overwritten.
 # Prefers the installed package helper, then an optional repo-local shell/ copy.
 # Do not vendor an outdated scripts/release-prompt.zsh — the package API takes no
-# git-root argument (it resolves from $PWD / release-kit.config.json).
+# git-root argument (it resolves from $PWD / releasekit.config.json).
 #
 # Pass $PWD (default) into the helper so multi-project configs resolve the
 # project you are in — do not pass the config directory as the start path.
@@ -18,8 +18,8 @@ release_kit_prompt() {
   config_dir=
   d=$PWD
   while [[ -n "$d" && "$d" != "/" ]]; do
-    if [[ -f "$d/release-kit.config.json" \
-       || -f "$d/releasekit.config.json" \
+    if [[ -f "$d/releasekit.config.json" \
+       || -f "$d/release-kit.config.json" \
        || -f "$d/release.config.json" \
        || -f "$d/release.config.ts" \
        || -f "$d/release.config.mts" \

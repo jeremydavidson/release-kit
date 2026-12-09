@@ -1,8 +1,26 @@
 ---
 title: "CLI reference"
-description: "Reference for release-kit release, sync, build, and status commands."
-keywords: ["CLI", "release", "sync", "build", "status"]
+description: "Reference for release-kit init, release, sync, build, and status commands."
+keywords: ["CLI", "init", "release", "sync", "build", "status"]
 ---
+
+## `init`
+
+Create a `releasekit.config.json` with an interactive onboarding flow (or
+non-interactive defaults):
+
+```bash
+npx @crossingcontour/release-kit init
+release-kit init
+release-kit init ./apps/web -y
+release-kit init --force --dry-run
+```
+
+`init` asks for the project folder (default: cwd), detects common stamp targets
+(`package.json`, version JSON, Expo `app.json`, `src/version.ts`), then prompts
+for pad-patch style, build-info / versionGate, deploy hooks, and an optional
+quality gate. Use `-y` for detected defaults, `--force` to overwrite, and
+`--dry-run` to print JSON without writing.
 
 ## `release`
 

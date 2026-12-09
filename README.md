@@ -22,6 +22,17 @@ npm install --global @crossingcontour/release-kit
 release-kit --help
 ```
 
+First-time setup in a product repo:
+
+```bash
+npx @crossingcontour/release-kit init
+# or, after a global install:
+release-kit init
+```
+
+`init` prompts for the project folder (default cwd), detects common version
+files, and writes `releasekit.config.json`.
+
 ### Local development
 
 Build from a checkout, then put the `release-kit` bin on PATH with `npm link`:

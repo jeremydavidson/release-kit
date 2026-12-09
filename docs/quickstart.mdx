@@ -11,33 +11,26 @@ npm install --global @crossingcontour/release-kit
 release-kit --help
 ```
 
-## Add configuration
+Or run once without a global install:
 
-Create `releasekit.config.json` beside your package manifest:
-
-```json
-{
-  "stamp": [
-    { "type": "packageJson", "path": "package.json" },
-    {
-      "type": "versionJson",
-      "path": "public/version.json",
-      "key": "version"
-    }
-  ],
-  "channels": {
-    "prod": { "branch": ["main"], "prerelease": false },
-    "dev": { "prerelease": true }
-  },
-  "git": {
-    "commitTemplate": "chore: release {version}",
-    "tagTemplate": "v{version}"
-  }
-}
+```bash
+npx @crossingcontour/release-kit init
 ```
 
-Use the [complete example](https://github.com/jeremydavidson/release-kit/blob/main/releasekit.config.example.json)
-when you need build info, content-hash gating, or deploy hooks.
+## Add configuration
+
+Scaffold a config in the project you want to release:
+
+```bash
+release-kit init
+# or non-interactive defaults from detected files:
+release-kit init -y
+```
+
+That writes `releasekit.config.json` beside your package manifest. Use the
+[complete example](https://github.com/jeremydavidson/release-kit/blob/main/releasekit.config.example.json)
+when you need a fuller starting point for build info, content-hash gating, or
+deploy hooks.
 
 ## Check readiness
 

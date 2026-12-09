@@ -18,7 +18,8 @@
   "files": [
     "dist",
     "shell",
-    "docs",
+    "docs/thin-wrapper.example.ts",
+    "docs/zshrc-snippet.zsh",
     "release-kit.config.example.json"
   ],
   "author": "Jeremy Davidson",
@@ -27,7 +28,8 @@
     "url": "https://github.com/jeremydavidson/release-kit/issues"
   },
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   },
   "engines": {
     "node": ">=18"

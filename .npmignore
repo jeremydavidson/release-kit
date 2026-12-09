@@ -1,0 +1,6 @@
+# Belt-and-suspenders: never ship generated TypeDoc or local junk even if
+# someone widens package.json "files" to include docs/.
+docs/api/
+coverage/
+*.log
+.DS_Store

@@ -37,7 +37,7 @@ releasekit_prompt() {
     releasekit_root=${releasekit_bin:A:h:h}
   fi
   for candidate in \
-    "${npm_root}/@jeremydavidson/releasekit/shell/release-prompt.zsh" \
+    "${npm_root}/@crossingcontour/releasekit/shell/release-prompt.zsh" \
     "$releasekit_root/shell/release-prompt.zsh" \
     "$config_dir/shell/release-prompt.zsh"
   do

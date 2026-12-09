@@ -10,7 +10,7 @@
 import { spawnSync } from "node:child_process"
 
 const INSTALL_HINT =
-  "Install once from jeremydavidson/scripts/releasekit: yarn && yarn build && npm link. Later: npm i -g @jeremydavidson/releasekit"
+  "Install once from jeremydavidson/scripts/releasekit: yarn && yarn build && npm link. Later: npm i -g @crossingcontour/releasekit"
 
 export function findReleasekitBin(): string | null {
   const which = process.platform === "win32" ? "where" : "which"

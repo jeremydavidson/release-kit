@@ -1,7 +1,7 @@
 # releasekit
 
 [![CI](https://github.com/jeremydavidson/releasekit/actions/workflows/ci.yml/badge.svg)](https://github.com/jeremydavidson/releasekit/actions/workflows/ci.yml)
-[![npm](https://img.shields.io/npm/v/@jeremydavidson/releasekit)](https://www.npmjs.com/package/@jeremydavidson/releasekit)
+[![npm](https://img.shields.io/npm/v/@crossingcontour/releasekit)](https://www.npmjs.com/package/@crossingcontour/releasekit)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
 Unified **local** release toolkit: bump semver, stamp version files, run deploy hooks, then commit / tag / push.
@@ -12,13 +12,13 @@ consumer repositories ship `releasekit.config.json` plus thin wrappers, not a
 runtime dependency.
 
 [Documentation](./docs/index.mdx) ·
-[npm](https://www.npmjs.com/package/@jeremydavidson/releasekit) ·
+[npm](https://www.npmjs.com/package/@crossingcontour/releasekit) ·
 [Architecture](./ARCHITECTURE.md)
 
 ## Install
 
 ```bash
-npm install --global @jeremydavidson/releasekit
+npm install --global @crossingcontour/releasekit
 releasekit --help
 ```
 
@@ -49,7 +49,7 @@ Keep only:
 2. **Thin scripts** that call `releasekit` on PATH (see [`docs/thin-wrapper.example.ts`](./docs/thin-wrapper.example.ts)).
 3. **package.json scripts** such as `"release": "tsx scripts/sync-version.ts"` / `"sync-version": "…"`.
 
-Do **not** add `@jeremydavidson/releasekit` to `dependencies` / `devDependencies`, and do not vendor tarballs.
+Do **not** add `@crossingcontour/releasekit` to `dependencies` / `devDependencies`, and do not vendor tarballs.
 
 ```json
 {
@@ -248,7 +248,7 @@ Or use the CLI: `releasekit status` (same semantics as a one-liner).
 1. **Install the CLI globally** on maintainer machines (`npm link` from this package, later `npm i -g`).
 2. **Add `releasekit.config.json`** mapping your old hardcoded paths/commands.
 3. **Thin wrappers** — parse legacy flags, then `spawn` `releasekit` from PATH (soft-skip for sync/status). Copy [`docs/thin-wrapper.example.ts`](./docs/thin-wrapper.example.ts).
-4. **Remove** `@jeremydavidson/releasekit` from package.json and any `vendor/*releasekit*.tgz`.
+4. **Remove** `@crossingcontour/releasekit` from package.json and any `vendor/*releasekit*.tgz`.
 5. **Port tests**: keep calling your old helpers until golden parity, then delete local `release-version.ts` when unused.
 6. **Do not big-bang** every repo — pilot one, then family rollouts.
 
@@ -265,7 +265,7 @@ import {
   runPipeline,
   stampAll,
   getReleaseStatus,
-} from "@jeremydavidson/releasekit"
+} from "@crossingcontour/releasekit"
 ```
 
 ## Develop

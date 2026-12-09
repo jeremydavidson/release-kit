@@ -3,7 +3,9 @@
   "version": "1.1.4",
   "description": "Config-driven local releases with version stamping, deploy hooks, and safe git operations",
   "type": "module",
-  "bin": "./dist/cli.js",
+  "bin": {
+    "releasekit": "./dist/cli.js"
+  },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -70,6 +72,6 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/jeremydavidson/releasekit.git"
+    "url": "git+https://github.com/jeremydavidson/releasekit.git"
   }
 }

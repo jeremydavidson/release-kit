@@ -6,7 +6,9 @@
   "buildInfo": {
     "enabled": true,
     "path": "build-info.json",
-    "incrementOn": ["release"]
+    "incrementOn": [
+      "release"
+    ]
   },
   "versionGate": {
     "paths": [

@@ -4,7 +4,8 @@
   "description": "Config-driven local releases with version stamping, deploy hooks, and safe git operations",
   "type": "module",
   "bin": {
-    "release-kit": "./dist/cli.js"
+    "release-kit": "./dist/cli.js",
+    "releasekit": "./dist/cli.js"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

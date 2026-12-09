@@ -12,15 +12,16 @@
 #
 # Usage in ~/.zshrc (see docs/zshrc-snippet.zsh):
 #
-#   release-kit_prompt() {
+#   release_kit_prompt() {
 #     ...
-#     _release-kit_do_release_prompt
+#     _release_kit_do_release_prompt
 #   }
-#   RPROMPT='$(release-kit_prompt)'
+#   RPROMPT='$(release_kit_prompt)'
 
-_release-kit_config_markers() {
+_release_kit_config_markers() {
   local dir=$1
   [[ -f "$dir/release-kit.config.json" \
+     || -f "$dir/releasekit.config.json" \
      || -f "$dir/release.config.json" \
      || -f "$dir/release.config.ts" \
      || -f "$dir/release.config.mts" \
@@ -33,10 +34,10 @@ _release-kit_config_markers() {
 
 # Walk parents from start (default: $PWD) looking for a release-kit config dir.
 # Prints the directory path on success.
-_release-kit_find_config_dir() {
+_release_kit_find_config_dir() {
   local d=${1:-$PWD}
   while [[ -n "$d" && "$d" != "/" ]]; do
-    if _release-kit_config_markers "$d"; then
+    if _release_kit_config_markers "$d"; then
       print -rn -- "$d"
       return 0
     fi
@@ -45,18 +46,28 @@ _release-kit_find_config_dir() {
   return 1
 }
 
-_release-kit_do_release_prompt() {
-  local start=${1:-$PWD}
-  local line
+_release_kit_cli() {
+  if command -v release-kit >/dev/null 2>&1; then
+    print -rn -- release-kit
+    return 0
+  fi
+  if command -v releasekit >/dev/null 2>&1; then
+    print -rn -- releasekit
+    return 0
+  fi
+  return 1
+}
 
-  _release-kit_find_config_dir "$start" >/dev/null || return
+_release_kit_do_release_prompt() {
+  local start=${1:-$PWD}
+  local line cli
+
+  _release_kit_find_config_dir "$start" >/dev/null || return
 
   # Prefer the installed CLI so status semantics stay in one place.
-  if ! command -v release-kit >/dev/null 2>&1; then
-    return
-  fi
+  cli=$(_release_kit_cli) || return
 
-  line=$(release-kit status --cwd "$start" 2>/dev/null) || return
+  line=$("$cli" status --cwd "$start" 2>/dev/null) || return
   [[ -n "$line" && "$line" != "no-release" ]] || return
 
   case $line in
@@ -75,7 +86,13 @@ _release-kit_do_release_prompt() {
   esac
 }
 
-# Back-compat alias for existing release prompt snippets
+# Back-compat aliases for existing release prompt snippets
+_releasekit_do_release_prompt() {
+  _release_kit_do_release_prompt "$@"
+}
+_release-kit_do_release_prompt() {
+  _release_kit_do_release_prompt "$@"
+}
 _sprig_do_release_prompt() {
-  _release-kit_do_release_prompt "$@"
+  _release_kit_do_release_prompt "$@"
 }

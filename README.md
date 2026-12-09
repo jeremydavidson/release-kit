@@ -120,7 +120,7 @@ Plain JSON at the repo root (preferred name **`release-kit.config.json`**):
 }
 ```
 
-See `release-kit.config.example.json` in this package. Legacy `release.config.*` filenames are still discovered as a fallback.
+See `release-kit.config.example.json` in this package. Legacy `releasekit.config.json` and `release.config.*` filenames are still discovered as a fallback.
 
 ### Stamp targets
 
@@ -227,7 +227,7 @@ child checkout you see that repo’s `[need-rel+N]` / `[in-sync...]`; at the par
 config directory the prompt aggregates all project repos (need-rel if any child
 needs a release). Single-project configs still use the config directory’s git root.
 
-Call `_release-kit_do_release_prompt` with `$PWD` (the default) — do not pass the
+Call `_release_kit_do_release_prompt` with `$PWD` (the default) — do not pass the
 config directory as the start path, or multi-project resolution will always
 aggregate.
 

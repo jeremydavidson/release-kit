@@ -101,7 +101,10 @@ const projectSchema = z.object({
 })
 
 export const releaseConfigSchema = z.object({
-  versionStyle: versionStyleSchema.default({}),
+  versionStyle: versionStyleSchema.default({
+    padPatch: false,
+    prerelease: "beta",
+  }),
   stamp: z
     .array(stampTargetSchema)
     .default([{ type: "packageJson", path: "package.json" }]),
@@ -114,9 +117,22 @@ export const releaseConfigSchema = z.object({
   qualityGate: z.string().optional(),
   deploy: z.array(deployHookSchema).default([]),
   verify: z.string().optional(),
-  git: gitConfigSchema.default({}),
-  buildInfo: buildInfoSchema.default({}),
-  versionGate: versionGateSchema.default({}),
+  git: gitConfigSchema.default({
+    commitTemplate: "chore: release {version}",
+    tagTemplate: "v{version}",
+    rollbackOnDeployFailure: true,
+    extraPaths: [],
+    remote: "origin",
+  }),
+  buildInfo: buildInfoSchema.default({
+    enabled: false,
+    path: "build-info.json",
+    incrementOn: ["release", "deploy"],
+  }),
+  versionGate: versionGateSchema.default({
+    paths: [],
+    ignore: [],
+  }),
   /**
    * Multi-project / workspace mode for coordinating child checkouts.
    * When set, pipeline runs stamp/deploy/git per child cwd.

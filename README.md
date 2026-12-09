@@ -11,7 +11,7 @@ workspaces. releasekit is MIT licensed and designed as a **global PATH CLI**:
 consumer repositories ship `releasekit.config.json` plus thin wrappers, not a
 runtime dependency.
 
-[Documentation](https://releasekit.mintlify.app) ·
+[Documentation](./docs/index.mdx) ·
 [npm](https://www.npmjs.com/package/@jeremydavidson/releasekit) ·
 [Architecture](./ARCHITECTURE.md)
 

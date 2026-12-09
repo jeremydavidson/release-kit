@@ -1,6 +1,7 @@
 import * as p from "@clack/prompts"
 import { Command } from "commander"
 import pc from "picocolors"
+import { existsSync, statSync } from "node:fs"
 import { createRequire } from "node:module"
 import path from "node:path"
 import { createInterface } from "node:readline"
@@ -22,12 +23,21 @@ import {
   type ReleaseStatus,
   type ReleaseStatusOptions,
 } from "./git.js"
+import {
+  buildDefaultInitAnswers,
+  buildInitConfig,
+  detectInitHints,
+  writeReleasekitConfig,
+  type InitAnswers,
+  type InitDeployChoice,
+} from "./init.js"
 import { runPipeline } from "./pipeline.js"
 import {
   isStableReleaseBranch,
   releaseTypeFromChoice,
   type ReleaseBump,
 } from "./semver.js"
+import type { StampTarget } from "./stamp.js"
 
 const require = createRequire(import.meta.url)
 const packageJson = require("../package.json") as { version: string }
@@ -410,6 +420,211 @@ async function cmdStatus(opts: {
   console.log(formatStatusLine(status))
 }
 
+function cancelIfNeeded(value: unknown): asserts value is NonNullable<typeof value> {
+  if (p.isCancel(value)) {
+    p.cancel("Cancelled.")
+    process.exit(0)
+  }
+}
+
+async function promptInitAnswers(
+  hints: ReturnType<typeof detectInitHints>,
+  yes: boolean,
+): Promise<InitAnswers> {
+  if (yes) {
+    return buildDefaultInitAnswers(hints)
+  }
+
+  const stampOptions =
+    hints.stampOptions.length > 0
+      ? hints.stampOptions
+      : [
+          {
+            id: "packageJson:package.json",
+            label: "package.json (npm version)",
+            stamp: { type: "packageJson", path: "package.json" } as StampTarget,
+            selectedByDefault: true,
+          },
+        ]
+
+  const stampValues = await p.multiselect({
+    message: "Which version files should release-kit stamp?",
+    options: stampOptions.map((option) => ({
+      value: option.id,
+      label: option.label,
+    })),
+    initialValues: stampOptions
+      .filter((option) => option.selectedByDefault)
+      .map((option) => option.id),
+    required: true,
+  })
+  cancelIfNeeded(stampValues)
+
+  const stampById = new Map(
+    stampOptions.map((option) => [option.id, option.stamp] as const),
+  )
+  const stamps = (stampValues as string[])
+    .map((id) => stampById.get(id))
+    .filter((stamp): stamp is StampTarget => Boolean(stamp))
+
+  const padPatch = await p.confirm({
+    message: "Pad patch versions (1.0.001 style)?",
+    initialValue: false,
+  })
+  cancelIfNeeded(padPatch)
+
+  const enableBuildInfo = await p.confirm({
+    message: "Enable build-info.json and content-hash version gating?",
+    initialValue: false,
+  })
+  cancelIfNeeded(enableBuildInfo)
+
+  let versionGatePaths = hints.versionGatePaths
+  if (enableBuildInfo && hints.versionGatePaths.length > 1) {
+    const gateValues = await p.multiselect({
+      message: "Which paths should gate platform semver bumps?",
+      options: hints.versionGatePaths.map((dir) => ({
+        value: dir,
+        label: dir,
+      })),
+      initialValues: hints.versionGatePaths,
+      required: true,
+    })
+    cancelIfNeeded(gateValues)
+    versionGatePaths = gateValues as string[]
+  }
+
+  const deployKind = await p.select({
+    message: "Add a deploy hook?",
+    options: [
+      { value: "none", label: "None" },
+      {
+        value: "npm",
+        label: "npm publish (only when version bumps)",
+      },
+      { value: "custom", label: "Custom command" },
+    ],
+    initialValue: "none",
+  })
+  cancelIfNeeded(deployKind)
+
+  let deploy: InitDeployChoice = { kind: "none" }
+  if (deployKind === "npm") {
+    deploy = { kind: "npm" }
+  } else if (deployKind === "custom") {
+    const id = await p.text({
+      message: "Deploy hook id",
+      placeholder: "deploy",
+      defaultValue: "deploy",
+    })
+    cancelIfNeeded(id)
+    const command = await p.text({
+      message: "Deploy command",
+      placeholder: "yarn deploy",
+      validate: (value) =>
+        value.trim().length > 0 ? undefined : "Command is required",
+    })
+    cancelIfNeeded(command)
+    const flag = await p.text({
+      message: "Optional CLI flag gate (empty = always)",
+      placeholder: "aws",
+    })
+    cancelIfNeeded(flag)
+    deploy = {
+      kind: "custom",
+      id: String(id).trim() || "deploy",
+      command: String(command).trim(),
+      ...(String(flag).trim() ? { flag: String(flag).trim() } : {}),
+    }
+  }
+
+  const qualityGate = await p.text({
+    message: "Optional quality gate command (empty = skip)",
+    placeholder: "yarn test",
+  })
+  cancelIfNeeded(qualityGate)
+
+  return {
+    root: hints.root,
+    stamps,
+    padPatch: Boolean(padPatch),
+    enableBuildInfo: Boolean(enableBuildInfo),
+    deploy,
+    qualityGate: String(qualityGate).trim() || undefined,
+    versionGatePaths,
+  }
+}
+
+async function cmdInit(opts: {
+  dir?: string
+  yes?: boolean
+  force?: boolean
+  dryRun?: boolean
+}): Promise<void> {
+  p.intro(pc.bgCyan(pc.black(" release-kit init ")))
+
+  let root = path.resolve(opts.dir ?? process.cwd())
+  if (!opts.yes) {
+    const folder = await p.text({
+      message: "Project folder to configure",
+      placeholder: root,
+      defaultValue: root,
+      validate: (value) => {
+        const resolved = path.resolve(value.trim() || root)
+        return existsSync(resolved) && statSync(resolved).isDirectory()
+          ? undefined
+          : "Folder must exist"
+      },
+    })
+    cancelIfNeeded(folder)
+    root = path.resolve(String(folder).trim() || root)
+  }
+
+  const hints = detectInitHints(root)
+  console.log(pc.dim(`Scanning ${hints.root}`))
+
+  if (hints.existingConfigPath && !opts.force) {
+    if (opts.yes) {
+      throw new Error(
+        `Config already exists at ${hints.existingConfigPath}. Re-run with --force to overwrite.`,
+      )
+    }
+    const overwrite = await p.confirm({
+      message: `Overwrite existing ${path.basename(hints.existingConfigPath)}?`,
+      initialValue: false,
+    })
+    cancelIfNeeded(overwrite)
+    if (!overwrite) {
+      p.cancel("Kept existing config.")
+      process.exit(0)
+    }
+  }
+
+  const answers = await promptInitAnswers(hints, Boolean(opts.yes))
+  const config = buildInitConfig(answers)
+  const result = writeReleasekitConfig(hints.root, config, {
+    force: Boolean(opts.force) || Boolean(hints.existingConfigPath),
+    dryRun: Boolean(opts.dryRun),
+  })
+
+  if (opts.dryRun) {
+    p.log.info("Dry run — config not written")
+    console.log(result.contents.trimEnd())
+  } else {
+    p.log.success(`Wrote ${result.path}`)
+  }
+
+  p.note(
+    [
+      "Next steps:",
+      "  release-kit status",
+      "  release-kit release --channel dev --bump patch -y --dry-run",
+    ].join("\n"),
+    "Ready",
+  )
+  p.outro("Init complete")
+}
+
 const program = new Command()
 
 program
@@ -494,6 +709,27 @@ program
   .action(async (opts) => {
     try {
       await cmdStatus(opts)
+    } catch (err) {
+      console.error(err instanceof Error ? err.message : err)
+      process.exitCode = 1
+    }
+  })
+
+program
+  .command("init")
+  .description("Create releasekit.config.json via interactive onboarding")
+  .argument("[dir]", "Project folder to configure", ".")
+  .option("-y, --yes", "Non-interactive defaults from detected files")
+  .option("--force", "Overwrite an existing release config")
+  .option("--dry-run", "Print the config without writing")
+  .action(async (dir: string, opts) => {
+    try {
+      await cmdInit({
+        dir,
+        yes: opts.yes,
+        force: opts.force,
+        dryRun: opts.dryRun,
+      })
     } catch (err) {
       console.error(err instanceof Error ? err.message : err)
       process.exitCode = 1

@@ -91,3 +91,19 @@ export {
   type PipelineResult,
   type VersionResolution,
 } from "./pipeline.js"
+
+export {
+  INIT_CONFIG_FILENAME,
+  buildDefaultInitAnswers,
+  buildInitConfig,
+  defaultStampsFromHints,
+  detectInitHints,
+  formatInitConfig,
+  resolveInitConfigPath,
+  writeReleasekitConfig,
+  type DetectedStampOption,
+  type InitAnswers,
+  type InitDeployChoice,
+  type InitHints,
+  type WriteInitConfigOptions,
+} from "./init.js"

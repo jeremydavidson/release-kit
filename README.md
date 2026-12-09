@@ -1,5 +1,9 @@
 # releasekit
 
+[![CI](https://github.com/jeremydavidson/releasekit/actions/workflows/ci.yml/badge.svg)](https://github.com/jeremydavidson/releasekit/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/@jeremydavidson/releasekit)](https://www.npmjs.com/package/@jeremydavidson/releasekit)
+[![License](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
+
 Unified **local** release toolkit: bump semver, stamp version files, run deploy hooks, then commit / tag / push.
 
 Config-driven local releases for applications, services, and multi-project

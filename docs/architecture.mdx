@@ -23,3 +23,9 @@ these modules. The CLI adapts command-line options to the library API.
 
 See the repository's [architecture notes](https://github.com/jeremydavidson/release-kit/blob/main/ARCHITECTURE.md)
 for module boundaries and rollback details.
+
+Hand-written Mintlify pages live under `docs/*.mdx` on `main`. Generated
+TypeDoc HTML (`docs/api/`) is produced by `yarn docs:api` in CI and locally,
+stays gitignored, and is not published to npm. Mintlify deploys from the GitHub
+deploy branch (usually `main`); a separate docs-only branch is unnecessary
+unless you intentionally isolate docs from product releases.

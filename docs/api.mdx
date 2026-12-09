@@ -13,5 +13,6 @@ Generate the current API reference locally:
 yarn docs:api
 ```
 
-The generated TypeDoc output is written to `docs/api/` and is intentionally
-kept separate from these conceptual guides.
+The generated TypeDoc HTML lands in `docs/api/` (gitignored). CI regenerates it
+before Mintlify validation. Keep hand-written guides in `docs/*.mdx` on `main`
+for Mintlify; do not commit or npm-publish the generated HTML.

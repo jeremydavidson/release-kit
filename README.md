@@ -277,7 +277,9 @@ yarn test
 yarn build
 ```
 
-`prepublishOnly` runs `yarn build`. Published `files`: `dist`, `shell`, `docs`.
+`prepublishOnly` runs `yarn build`. Published `files`: `dist`, `shell`, the
+example config, and the thin-wrapper / zsh prompt snippets. Mintlify guides and
+generated TypeDoc HTML stay in git / CI for the docs site, not the npm tarball.
 
 ## License
 

@@ -10,23 +10,28 @@
 import { spawnSync } from "node:child_process"
 
 const INSTALL_HINT =
-  "Install once from jeremydavidson/scripts/release-kit: yarn && yarn build && npm link. Later: npm i -g @crossingcontour/release-kit"
+  "Install once from the release-kit checkout: yarn && yarn build && npm link. Later: npm i -g @crossingcontour/release-kit"
 
-export function findrelease-kitBin(): string | null {
+export function findReleaseKitBin(): string | null {
   const which = process.platform === "win32" ? "where" : "which"
-  const result = spawnSync(which, ["release-kit"], { encoding: "utf8" })
-  if (result.status !== 0) {
-    return null
+  for (const name of ["release-kit", "releasekit"] as const) {
+    const result = spawnSync(which, [name], { encoding: "utf8" })
+    if (result.status !== 0) {
+      continue
+    }
+    const line = (result.stdout ?? "").trim().split(/\r?\n/)[0]
+    if (line) {
+      return line
+    }
   }
-  const line = (result.stdout ?? "").trim().split(/\r?\n/)[0]
-  return line || null
+  return null
 }
 
-export function runrelease-kit(
+export function runReleaseKit(
   args: string[],
   mode: "soft" | "require" = "require",
 ): number {
-  const bin = findrelease-kitBin()
+  const bin = findReleaseKitBin()
   if (!bin) {
     if (mode === "soft") {
       console.warn(`release-kit not on PATH; skipping. ${INSTALL_HINT}`)
@@ -50,12 +55,12 @@ export function runrelease-kit(
  *   "sync-version": "tsx scripts/run-release-kit.ts sync"
  *   "release-kit:status": "tsx scripts/run-release-kit.ts status --soft"
  *
- * Or call runrelease-kit(["sync"], "soft") / runrelease-kit(["release", "-y"], "require")
+ * Or call runReleaseKit(["sync"], "soft") / runReleaseKit(["release", "-y"], "require")
  * from your legacy flag-parsing shim.
  */
 if (import.meta.url === `file://${process.argv[1]}`) {
   const argv = process.argv.slice(2)
   const soft = argv.includes("--soft")
   const args = argv.filter((a) => a !== "--soft")
-  process.exit(runrelease-kit(args, soft ? "soft" : "require"))
+  process.exit(runReleaseKit(args, soft ? "soft" : "require"))
 }

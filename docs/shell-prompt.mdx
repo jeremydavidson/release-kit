@@ -1,0 +1,18 @@
+---
+title: "Shell prompt"
+description: "Show release status in a zsh right prompt."
+keywords: ["zsh", "RPROMPT", "shell prompt"]
+---
+
+The package includes `shell/release-prompt.zsh` and a ready-to-copy snippet at
+`docs/zshrc-snippet.zsh`.
+
+Copy the snippet after your shell theme:
+
+```bash
+cat node_modules/@jeremydavidson/releasekit/docs/zshrc-snippet.zsh
+```
+
+The prompt walks upward from the current directory to find configuration and
+shows `[in-sync...]` or `[need-rel+N]`. In a multi-project workspace it
+aggregates child repository status.

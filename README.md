@@ -1,14 +1,26 @@
-# @jeremydavidson/releasekit
+# releasekit
 
 Unified **local** release toolkit: bump semver, stamp version files, run deploy hooks, then commit / tag / push.
 
-MIT licensed. Designed as a **global PATH CLI** — product repos ship `releasekit.config.json` plus thin wrappers, not an npm dependency.
+Config-driven local releases for applications, services, and multi-project
+workspaces. releasekit is MIT licensed and designed as a **global PATH CLI**:
+consumer repositories ship `releasekit.config.json` plus thin wrappers, not a
+runtime dependency.
 
-## Install (global)
+[Documentation](https://releasekit.mintlify.app) ·
+[npm](https://www.npmjs.com/package/@jeremydavidson/releasekit) ·
+[Architecture](./ARCHITECTURE.md)
 
-### Local (Jm5 / maintainer machines)
+## Install
 
-Yarn 4 has no `yarn global`. Build once from this package, then put the `releasekit` bin on PATH with `npm link`:
+```bash
+npm install --global @jeremydavidson/releasekit
+releasekit --help
+```
+
+### Local development
+
+Build from a checkout, then put the `releasekit` bin on PATH with `npm link`:
 
 ```bash
 cd releasekit
@@ -20,15 +32,8 @@ yarn link
 releasekit --help
 ```
 
-`npm link` symlinks `releasekit` into the npm global bin directory (ensure that dir is on your `PATH`).
-
-### When the npm scope publishes
-
-```bash
-npm i -g @jeremydavidson/releasekit
-# or
-yarn dlx @jeremydavidson/releasekit --help
-```
+`npm link` symlinks `releasekit` into the npm global bin directory (ensure that
+directory is on your `PATH`).
 
 Clones of product repos **do not** need this package installed. Sync/status wrappers should soft-skip when the binary is missing; `release` should fail with a clear install hint.
 
@@ -67,6 +72,13 @@ releasekit status --json
 ```
 
 Config discovery: look for `releasekit.config.json` in the cwd, then each parent directory up to the filesystem root. TypeScript configs load via **jiti** (bundled with the CLI).
+
+### Security
+
+`qualityGate`, `deploy`, and `verify` commands are shell commands from the
+release configuration. They can read files, modify the repository, and access
+the network with the current user's permissions. Only run releases from
+trusted repositories and review configuration changes before executing them.
 
 ## Config schema
 
@@ -166,7 +178,7 @@ On deploy failure with `rollbackOnDeployFailure: true`, stamped files (including
 
 ## Multi-project / workspace mode
 
-For parents like `limetry-workspace/` that orchestrate child checkouts:
+For a workspace repository that orchestrates child checkouts:
 
 ```ts
 export default {
@@ -174,7 +186,7 @@ export default {
   projects: [
     {
       id: "core",
-      cwd: "limetry",
+      cwd: "app",
       stamp: [
         { type: "packageJson", path: "package.json" },
         { type: "tsConst", path: "packages/sdk/src/app-version.ts" },
@@ -182,7 +194,7 @@ export default {
     },
     {
       id: "enterprise",
-      cwd: "limetry-enterprise",
+      cwd: "app-enterprise",
       stamp: [{ type: "packageJson", path: "package.json" }],
       deploy: [{ id: "pulumi", command: "yarn deploy:infra", when: { flag: "aws" } }],
     },
@@ -236,7 +248,7 @@ Or use the CLI: `releasekit status` (same semantics as a one-liner).
 5. **Port tests**: keep calling your old helpers until golden parity, then delete local `release-version.ts` when unused.
 6. **Do not big-bang** every repo — pilot one, then family rollouts.
 
-Out of scope for v1: setupenv merge, Limetry peer planner inside core.
+Out of scope for v1: environment-file management and organization-specific workspace planning.
 
 ## Library API
 

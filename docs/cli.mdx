@@ -1,0 +1,48 @@
+---
+title: "CLI reference"
+description: "Reference for releasekit release, sync, build, and status commands."
+keywords: ["CLI", "release", "sync", "build", "status"]
+---
+
+## `release`
+
+Resolve a version, stamp files, run configured gates and deploy hooks, then
+commit, tag, and push:
+
+```bash
+releasekit release --channel prod --bump patch --yes
+```
+
+Useful flags include `--dry-run`, `--skip-git`, `--skip-deploy`,
+`--allow-dirty`, `--force-bump`, `--version`, and `--config`.
+
+## `sync`
+
+Stamp configured files from the current package version without bumping,
+deploying, or changing git:
+
+```bash
+releasekit sync
+```
+
+## `build`
+
+Inspect or increment build-info:
+
+```bash
+releasekit build
+releasekit build --increment
+releasekit build --json
+```
+
+## `status`
+
+Print a compact release status for prompts and scripts, or structured JSON:
+
+```bash
+releasekit status
+releasekit status --json
+```
+
+Unknown `--flag` arguments on `release` are available to deploy hook matching,
+so a hook with `when.flag: "aws"` runs for `releasekit release --aws`.

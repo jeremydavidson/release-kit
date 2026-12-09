@@ -75,7 +75,7 @@ _releasekit_do_release_prompt() {
   esac
 }
 
-# Back-compat alias for existing Sprig zshrc snippets
+# Back-compat alias for existing release prompt snippets
 _sprig_do_release_prompt() {
   _releasekit_do_release_prompt "$@"
 }

@@ -1,0 +1,20 @@
+---
+title: "Why releasekit"
+description: "Choose the right release tool for your repository."
+keywords: ["semantic-release", "release-it", "Changesets", "comparison"]
+---
+
+Use **semantic-release** when conventional commits and CI-driven npm
+publishing are the center of your workflow. Use **Changesets** when a
+monorepo needs coordinated package proposals and changelogs. Use **release-it**
+when you want a general-purpose interactive release runner.
+
+Choose releasekit when the release unit is an application or service with
+several version artifacts, deployment commands, and a maintainer-controlled
+local pipeline. Its differentiators are content-hash version gating,
+deploy-only build counters, explicit stamp targets, and conservative git
+pathspecs.
+
+releasekit does not infer bump types from commit messages, generate changelogs,
+or publish consumer packages. Those boundaries keep its configuration and
+failure behavior easy to inspect.

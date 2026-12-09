@@ -23,7 +23,7 @@ describe("parseReleaseConfig", () => {
     expect(config.channels.dev?.prerelease).toBe(true)
   })
 
-  it("parses Sprig-style padded config", () => {
+  it("parses a padded version config", () => {
     const config = parseReleaseConfig({
       versionStyle: { padPatch: true },
       stamp: [
@@ -53,10 +53,10 @@ describe("parseReleaseConfig", () => {
   it("parses multi-project / stacks mode", () => {
     const config = parseReleaseConfig({
       projects: [
-        { id: "core", cwd: "limetry", stamp: [{ type: "packageJson", path: "package.json" }] },
+        { id: "core", cwd: "app", stamp: [{ type: "packageJson", path: "package.json" }] },
         {
           id: "enterprise",
-          cwd: "limetry-enterprise",
+          cwd: "app-enterprise",
           deploy: [{ id: "pulumi", command: "yarn deploy:infra" }],
         },
       ],

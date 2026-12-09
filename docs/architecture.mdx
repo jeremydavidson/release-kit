@@ -1,0 +1,25 @@
+---
+title: "How releasekit works"
+description: "The releasekit pipeline and its trust boundaries."
+keywords: ["architecture", "pipeline", "trust boundary"]
+---
+
+The pipeline is intentionally linear:
+
+```text
+configuration
+  -> version resolution
+  -> file snapshots
+  -> stamping and build-info
+  -> quality gate
+  -> deploy hooks
+  -> verification
+  -> git commit, tag, and push
+```
+
+`config.ts` validates policy, `semver.ts` resolves versions, `stamp.ts` owns
+file changes, and `git.ts` owns repository operations. `pipeline.ts` composes
+these modules. The CLI adapts command-line options to the library API.
+
+See the repository's [architecture notes](https://github.com/jeremydavidson/releasekit/blob/main/ARCHITECTURE.md)
+for module boundaries and rollback details.

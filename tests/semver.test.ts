@@ -41,7 +41,7 @@ describe("parseVersion", () => {
   })
 })
 
-describe("computeNextVersion (padPatch true — Sprig family)", () => {
+describe("computeNextVersion (padded patch versions)", () => {
   const pad = { padPatch: true }
 
   it("bumps patch on production without a prerelease suffix", () => {

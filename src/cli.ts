@@ -1,6 +1,7 @@
 import * as p from "@clack/prompts"
 import { Command } from "commander"
 import pc from "picocolors"
+import { createRequire } from "node:module"
 import path from "node:path"
 import { createInterface } from "node:readline"
 
@@ -27,6 +28,9 @@ import {
   releaseTypeFromChoice,
   type ReleaseBump,
 } from "./semver.js"
+
+const require = createRequire(import.meta.url)
+const packageJson = require("../package.json") as { version: string }
 
 async function promptBump(yes: boolean): Promise<ReleaseBump> {
   if (yes) {
@@ -412,7 +416,7 @@ program
     "Unified local release toolkit: bump, stamp, deploy hooks, git tag/push",
   )
   // Keep toolkit version on -V only so subcommands can own `--version <semver>`.
-  .version("1.1.3", "-V, --releasekit-version")
+  .version(packageJson.version, "-V, --releasekit-version")
 
 program
   .command("release")
@@ -464,7 +468,7 @@ program
   )
   .option("-c, --config <path>", "Path to release.config.*")
   .option("--cwd <dir>", "Working directory")
-  .option("--project <id>", "Multi-project id (e.g. limetry)")
+  .option("--project <id>", "Multi-project project id")
   .option("--increment", "Bump build counter (deploy-only footers)")
   .option("--write", "Write build-info.json without incrementing build")
   .option("--dry-run", "Print actions without writing")

@@ -1,0 +1,46 @@
+---
+title: "Configuration"
+description: "Configure versions, stamps, channels, deploy hooks, and workspaces."
+keywords: ["configuration", "stamps", "channels", "deploy hooks"]
+---
+
+## Discovery and validation
+
+releasekit searches for `releasekit.config.json` from the current directory
+up through its parents. It also supports legacy `release.config.*` files.
+Configurations are validated before a pipeline starts.
+
+## Stamp targets
+
+Use `stamp` to declare every file that carries the release version:
+
+- `packageJson` updates `version`.
+- `tsConst` updates an exported TypeScript constant.
+- `versionJson` updates a JSON version key.
+- `expoAppJson` updates an Expo version and optional native counters.
+- `textReplace` applies a controlled regular expression replacement.
+
+## Channels
+
+Channels define prerelease behavior and branch policy. A channel with
+`prerelease: true` produces `-beta.N` versions. A `branch` list limits where a
+channel may run.
+
+## Deploy and verification
+
+`qualityGate`, `deploy`, and `verify` accept shell commands. Deploy hooks can
+be filtered by channel or by a flag such as `--aws`. releasekit sets
+`RELEASE_VERSION`, `RELEASE_CHANNEL`, and `RELEASE_VERSION_BUMPED` for hooks.
+
+## Content gating and build info
+
+`versionGate.paths` defines content to hash. If the hash matches the previous
+`build-info.json`, releasekit can increment a build counter without creating a
+new semantic version. Ignore generated version outputs so they do not
+continually trigger new releases.
+
+## Workspaces
+
+Use `projects` (or its `stacks` alias) when one configuration coordinates
+multiple child repositories. Each project can define its own working directory,
+stamps, deploy hooks, and version-gate inputs.

@@ -19,20 +19,13 @@
     },
     {
       "type": "textReplace",
-      "path": "config/settings_schema.json",
-      "pattern": "(\"theme_version\":\\s*\")[^\"]+(\")",
+      "path": "config/version.json",
+      "pattern": "(\"version\":\\s*\")[^\"]+(\")",
       "replacement": "$1{version}$2"
     }
   ],
   "channels": {
     "prod": {
-      "branch": [
-        "main",
-        "master"
-      ],
-      "prerelease": false
-    },
-    "naje": {
       "branch": [
         "main",
         "master"
@@ -46,18 +39,18 @@
   "deploy": [
     {
       "id": "aws",
-      "command": "yarn deploy:infra:app",
+      "command": "yarn deploy",
       "when": {
         "flag": "aws",
-        "channel": [
-          "prod",
-          "naje"
-        ]
+        "channel": "prod"
       }
     },
     {
-      "id": "shopify",
-      "command": "yarn shopify:deploy"
+      "id": "preview",
+      "command": "yarn deploy:preview",
+      "when": {
+        "flag": "preview"
+      }
     }
   ],
   "git": {

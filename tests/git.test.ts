@@ -5,13 +5,16 @@ import path from "node:path"
 import { afterEach, describe, expect, it } from "vitest"
 
 import {
+  aggregateReleaseStatuses,
   commitRelease,
   createGitReleaseState,
   createTag,
+  formatStatusLine,
   getCurrentBranch,
   requireCurrentBranch,
   resolveTemplate,
   rollbackLocalGit,
+  type ReleaseStatus,
 } from "../src/git.js"
 
 let tempDir: string | undefined
@@ -125,5 +128,73 @@ describe("rollbackLocalGit tagTemplate", () => {
       "keep-me\n",
     )
     expect(git(root, ["rev-parse", "HEAD"]).trim()).toBe(head)
+  })
+})
+
+describe("formatStatusLine", () => {
+  const status = (overrides: Partial<ReleaseStatus>): ReleaseStatus => ({
+    mode: "tag",
+    lastRef: "v1.0.0",
+    commitsSince: 2,
+    unpushed: 0,
+    inSync: false,
+    deployNeeded: true,
+    projectsNeedingDeploy: null,
+    ...overrides,
+  })
+
+  it("formats tag and build-info statuses", () => {
+    expect(formatStatusLine(status({}))).toBe("need-rel+2")
+    expect(formatStatusLine(status({ unpushed: 1 }))).toBe("need-rel+2↑1")
+    expect(formatStatusLine(status({ inSync: true }))).toBe("in-sync")
+    expect(formatStatusLine(status({ lastRef: null }))).toBe("no-release")
+    expect(
+      formatStatusLine(
+        status({
+          mode: "build-info",
+          commitsSince: 0,
+          deployNeeded: false,
+          unpushed: 2,
+        }),
+      ),
+    ).toBe("in-sync↑2")
+    expect(
+      formatStatusLine(
+        status({
+          mode: "build-info",
+          commitsSince: 3,
+          projectsNeedingDeploy: 2,
+          deployNeeded: true,
+        }),
+      ),
+    ).toBe("need-rel+2")
+  })
+})
+
+describe("aggregateReleaseStatuses", () => {
+  it("handles empty and mixed project status lists", () => {
+    expect(aggregateReleaseStatuses([]).inSync).toBe(true)
+    const tagStatus: ReleaseStatus = {
+      mode: "commits-since-tag",
+      lastRef: "v1.0.0",
+      commitsSince: 1,
+      unpushed: 1,
+      inSync: false,
+      deployNeeded: true,
+      projectsNeedingDeploy: null,
+    }
+    const buildStatus: ReleaseStatus = {
+      mode: "build-info",
+      lastRef: null,
+      commitsSince: 0,
+      unpushed: 0,
+      inSync: true,
+      deployNeeded: false,
+      projectsNeedingDeploy: 0,
+    }
+    const aggregate = aggregateReleaseStatuses([tagStatus, buildStatus])
+    expect(aggregate.mode).toBe("build-info")
+    expect(aggregate.projectsNeedingDeploy).toBe(1)
+    expect(aggregate.unpushed).toBe(1)
   })
 })

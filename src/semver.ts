@@ -10,7 +10,7 @@ export interface ParsedVersion {
 }
 
 export interface FormatVersionOptions {
-  /** When true, pad patch with padStart(3, "0") (Sprig family). Default false. */
+  /** When true, pad the patch with zeroes to three digits. Default false. */
   padPatch?: boolean
 }
 

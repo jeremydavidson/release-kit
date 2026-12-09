@@ -1,0 +1,56 @@
+---
+title: "Quickstart"
+description: "Install releasekit and create a first dry-run release."
+keywords: ["installation", "quickstart", "releasekit config"]
+---
+
+## Install the CLI
+
+```bash
+npm install --global @jeremydavidson/releasekit
+releasekit --help
+```
+
+## Add configuration
+
+Create `releasekit.config.json` beside your package manifest:
+
+```json
+{
+  "stamp": [
+    { "type": "packageJson", "path": "package.json" },
+    {
+      "type": "versionJson",
+      "path": "public/version.json",
+      "key": "version"
+    }
+  ],
+  "channels": {
+    "prod": { "branch": ["main"], "prerelease": false },
+    "dev": { "prerelease": true }
+  },
+  "git": {
+    "commitTemplate": "chore: release {version}",
+    "tagTemplate": "v{version}"
+  }
+}
+```
+
+Use the [complete example](https://github.com/jeremydavidson/releasekit/blob/main/releasekit.config.example.json)
+when you need build info, content-hash gating, or deploy hooks.
+
+## Check readiness
+
+```bash
+releasekit status
+releasekit status --json
+```
+
+Run a dry release before allowing changes:
+
+```bash
+releasekit release --channel dev --bump patch --yes --dry-run
+```
+
+When the output is correct, remove `--dry-run`. Use `--skip-git` when you only
+want to stamp files from a local script.

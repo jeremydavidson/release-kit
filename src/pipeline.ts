@@ -37,7 +37,6 @@ import {
 } from "./git.js"
 import {
   computeNextVersion,
-  isStableReleaseBranch,
   parseVersion,
   type ReleaseBump,
 } from "./semver.js"
@@ -240,14 +239,6 @@ export function assertChannelBranch(
     )
   }
 
-  const channelCfg = config.channels[channel]
-  const requiresStable =
-    channelCfg?.prerelease === false ||
-    channel === "prod" ||
-    channel === "naje"
-  if (requiresStable && channelCfg?.branch && !isStableReleaseBranch(branch)) {
-    // channelAllowsBranch already checked explicit list; nothing else
-  }
 }
 
 function versionSourcePlan(

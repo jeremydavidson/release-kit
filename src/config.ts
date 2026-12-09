@@ -118,7 +118,7 @@ export const releaseConfigSchema = z.object({
   buildInfo: buildInfoSchema.default({}),
   versionGate: versionGateSchema.default({}),
   /**
-   * Multi-project / workspace mode (e.g. limetry-workspace).
+   * Multi-project / workspace mode for coordinating child checkouts.
    * When set, pipeline runs stamp/deploy/git per child cwd.
    */
   projects: z.array(projectSchema).optional(),

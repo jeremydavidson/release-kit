@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
@@ -7,6 +8,8 @@ import { readBuildInfo } from "../src/build-info.js"
 import { parseReleaseConfig } from "../src/config.js"
 import { hashContentPaths } from "../src/content-hash.js"
 import {
+  assertChannelBranch,
+  incrementBuildInfo,
   resolveReleaseVersion,
   resolveVersionResolution,
   runPipeline,
@@ -14,12 +17,17 @@ import {
 import { readPackageVersion } from "../src/stamp.js"
 
 let tempDir: string | undefined
+let remoteDir: string | undefined
 
 afterEach(() => {
   if (tempDir && fs.existsSync(tempDir)) {
     fs.rmSync(tempDir, { recursive: true, force: true })
   }
+  if (remoteDir && fs.existsSync(remoteDir)) {
+    fs.rmSync(remoteDir, { recursive: true, force: true })
+  }
   tempDir = undefined
+  remoteDir = undefined
 })
 
 function makeProject(): string {
@@ -74,17 +82,17 @@ describe("resolveReleaseVersion", () => {
 
   it("reads multi-project version from the first child package", () => {
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "releasekit-multi-"))
-    const child = path.join(tempDir, "limetry")
+  const child = path.join(tempDir, "app")
     fs.mkdirSync(child, { recursive: true })
     fs.writeFileSync(
       path.join(child, "package.json"),
-      JSON.stringify({ name: "limetry", version: "2.1.0" }, null, 2) + "\n",
+    JSON.stringify({ name: "app", version: "2.1.0" }, null, 2) + "\n",
     )
     const config = parseReleaseConfig({
       projects: [
         {
           id: "core",
-          cwd: "limetry",
+      cwd: "app",
           stamp: [{ type: "packageJson", path: "package.json" }],
         },
       ],
@@ -276,5 +284,179 @@ describe("runPipeline stampOnly", () => {
     expect(result.versionBumped).toBe(false)
     expect(readPackageVersion(cwd)).toBe("1.0.018")
     expect(readBuildInfo(path.join(cwd, "build-info.json")).build).toBe(11)
+  })
+
+  it("runs matching deploy and verify hooks with release environment", async () => {
+    const cwd = makeProject()
+    const outputPath = path.join(cwd, "release-env.json")
+    const config = parseReleaseConfig({
+      stamp: [{ type: "packageJson", path: "package.json" }],
+      deploy: [
+        {
+          id: "preview",
+          command: `node -e "require('fs').writeFileSync('release-env.json', JSON.stringify(process.env))"`,
+          when: { flag: "preview", channel: "dev" },
+        },
+        {
+          id: "ignored",
+          command: `node -e "require('fs').writeFileSync('ignored', 'bad')"`,
+          when: { flag: "production" },
+        },
+      ],
+      verify: "test -f release-env.json",
+    })
+
+    await runPipeline({
+      cwd,
+      config,
+      bump: "patch",
+      channel: "dev",
+      deployFlags: ["preview"],
+      skipGit: true,
+    })
+
+    const env = JSON.parse(fs.readFileSync(outputPath, "utf8")) as Record<string, string>
+    expect(env.RELEASE_CHANNEL).toBe("dev")
+    expect(env.RELEASE_VERSION_BUMPED).toBe("1")
+    expect(fs.existsSync(path.join(cwd, "ignored"))).toBe(false)
+  })
+
+  it("restores stamps when a deploy hook fails", async () => {
+    const cwd = makeProject()
+    const config = parseReleaseConfig({
+      stamp: [{ type: "packageJson", path: "package.json" }],
+      deploy: [{ id: "broken", command: "false" }],
+      git: { rollbackOnDeployFailure: true },
+    })
+
+    await expect(
+      runPipeline({
+        cwd,
+        config,
+        bump: "patch",
+        channel: "dev",
+        skipGit: true,
+        allowDirty: true,
+      }),
+    ).rejects.toThrow()
+
+    expect(readPackageVersion(cwd)).toBe("1.0.018")
+  })
+
+  it("rejects a release on a channel's disallowed branch", async () => {
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "releasekit-branch-"))
+    execFileSync("git", ["init", "-b", "feature"], { cwd: tempDir })
+    execFileSync("git", ["config", "user.email", "test@example.com"], { cwd: tempDir })
+    execFileSync("git", ["config", "user.name", "Test"], { cwd: tempDir })
+    fs.writeFileSync(
+      path.join(tempDir, "package.json"),
+      '{"name":"demo","version":"1.0.0"}\n',
+    )
+    execFileSync("git", ["add", "package.json"], { cwd: tempDir })
+    execFileSync("git", ["commit", "-m", "init"], { cwd: tempDir })
+    const config = parseReleaseConfig({
+      channels: { prod: { branch: ["main"], prerelease: false } },
+    })
+
+    await expect(
+      runPipeline({
+        cwd: tempDir,
+        config,
+        bump: "patch",
+        channel: "prod",
+        skipGit: false,
+      }),
+    ).rejects.toThrow(/does not allow branch/)
+  })
+
+  it("commits, tags, and pushes a single-project release", async () => {
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "releasekit-full-"))
+    execFileSync("git", ["init", "-b", "main"], { cwd: tempDir })
+    execFileSync("git", ["config", "user.email", "test@example.com"], { cwd: tempDir })
+    execFileSync("git", ["config", "user.name", "Test"], { cwd: tempDir })
+    fs.writeFileSync(
+      path.join(tempDir, "package.json"),
+      '{"name":"demo","version":"1.0.018"}\n',
+    )
+    execFileSync("git", ["add", "package.json"], { cwd: tempDir })
+    execFileSync("git", ["commit", "-m", "init"], { cwd: tempDir })
+    remoteDir = fs.mkdtempSync(path.join(os.tmpdir(), "releasekit-remote-"))
+    execFileSync("git", ["init", "--bare", remoteDir], { cwd: tempDir })
+    execFileSync("git", ["remote", "add", "origin", remoteDir], { cwd: tempDir })
+    execFileSync("git", ["push", "-u", "origin", "main"], { cwd: tempDir })
+    const config = parseReleaseConfig({
+      stamp: [{ type: "packageJson", path: "package.json" }],
+      channels: { prod: { branch: ["main"], prerelease: false } },
+      git: {
+        commitTemplate: "chore: release {version}",
+        tagTemplate: "v{version}",
+        remote: "origin",
+      },
+    })
+
+    const result = await runPipeline({
+      cwd: tempDir,
+      config,
+      bump: "patch",
+      channel: "prod",
+      skipDeploy: true,
+    })
+
+    expect(result.version).toBe("1.0.19")
+    expect(result.gitState?.commitCreated).toBe(true)
+    expect(result.gitState?.tagCreated).toBe(true)
+    expect(execFileSync("git", ["tag", "--list", "v1.0.19"], { cwd: tempDir, encoding: "utf8" })).toContain(
+      "v1.0.19",
+    )
+  })
+
+  it("supports explicit and forced version resolution", () => {
+    const cwd = makeProject()
+    const config = parseReleaseConfig({ versionStyle: { padPatch: true } })
+
+    expect(
+      resolveVersionResolution({
+        cwd,
+        config,
+        bump: "patch",
+        channel: "prod",
+        version: "3.2.1",
+      }).version,
+    ).toBe("3.2.1")
+    expect(
+      resolveVersionResolution({
+        cwd,
+        config,
+        bump: "patch",
+        channel: "prod",
+        forceBump: true,
+      }).version,
+    ).toBe("1.0.019")
+  })
+
+  it("enforces configured channel branches", () => {
+    const config = parseReleaseConfig({
+      channels: { prod: { branch: ["main"], prerelease: false } },
+    })
+
+    expect(() => assertChannelBranch(config, "prod", "main")).not.toThrow()
+    expect(() => assertChannelBranch(config, "prod", "feature")).toThrow(
+      /does not allow branch/,
+    )
+  })
+
+  it("increments deploy build info without changing the platform version", () => {
+    const cwd = makeProject()
+    const config = parseReleaseConfig({
+      buildInfo: { enabled: true, incrementOn: ["deploy"] },
+      stamp: [{ type: "packageJson", path: "package.json" }],
+    })
+
+    const first = incrementBuildInfo({ cwd, config })
+    const second = incrementBuildInfo({ cwd, config, dryRun: true })
+
+    expect(first.build).toBe(1)
+    expect(second.build).toBe(2)
+    expect(readPackageVersion(cwd)).toBe("1.0.018")
   })
 })

@@ -26,4 +26,5 @@ jobs:
       - run: yarn test:coverage
       - run: yarn test:cli
       - run: yarn docs:api
-      - run: npx --yes mintlify@latest validate
+      - if: matrix.node-version != 18
+        run: npx --yes mintlify@latest validate

@@ -3,6 +3,28 @@
     "padPatch": false,
     "prerelease": "beta"
   },
+  "buildInfo": {
+    "enabled": true,
+    "path": "build-info.json",
+    "incrementOn": ["release"]
+  },
+  "versionGate": {
+    "paths": [
+      "src",
+      "shell",
+      "package.json",
+      "tsup.config.ts",
+      "tsconfig.json",
+      "release-kit.config.example.json"
+    ],
+    "ignore": [
+      "**/*.md",
+      "**/*.mdx",
+      "docs/**",
+      "tests/**",
+      "**/*.test.ts"
+    ]
+  },
   "stamp": [
     {
       "type": "packageJson",
@@ -21,7 +43,15 @@
       "prerelease": true
     }
   },
-  "deploy": [],
+  "deploy": [
+    {
+      "id": "npm",
+      "command": "npm publish",
+      "when": {
+        "versionBumped": true
+      }
+    }
+  ],
   "git": {
     "commitTemplate": "chore: release {version}",
     "tagTemplate": "v{version}",

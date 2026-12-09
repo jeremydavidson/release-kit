@@ -38,6 +38,13 @@
   },
   "deploy": [
     {
+      "id": "npm",
+      "command": "npm publish",
+      "when": {
+        "versionBumped": true
+      }
+    },
+    {
       "id": "aws",
       "command": "yarn deploy",
       "when": {

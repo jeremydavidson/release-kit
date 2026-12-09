@@ -31,7 +31,7 @@ afterEach(() => {
 })
 
 function makeProject(): string {
-  tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "releasekit-pipe-"))
+  tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "release-kit-pipe-"))
   fs.writeFileSync(
     path.join(tempDir, "package.json"),
     JSON.stringify({ name: "demo", version: "1.0.018" }, null, 2) + "\n",
@@ -81,7 +81,7 @@ describe("resolveReleaseVersion", () => {
   })
 
   it("reads multi-project version from the first child package", () => {
-    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "releasekit-multi-"))
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "release-kit-multi-"))
   const child = path.join(tempDir, "app")
     fs.mkdirSync(child, { recursive: true })
     fs.writeFileSync(
@@ -344,7 +344,7 @@ describe("runPipeline stampOnly", () => {
   })
 
   it("rejects a release on a channel's disallowed branch", async () => {
-    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "releasekit-branch-"))
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "release-kit-branch-"))
     execFileSync("git", ["init", "-b", "feature"], { cwd: tempDir })
     execFileSync("git", ["config", "user.email", "test@example.com"], { cwd: tempDir })
     execFileSync("git", ["config", "user.name", "Test"], { cwd: tempDir })
@@ -370,7 +370,7 @@ describe("runPipeline stampOnly", () => {
   })
 
   it("commits, tags, and pushes a single-project release", async () => {
-    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "releasekit-full-"))
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "release-kit-full-"))
     execFileSync("git", ["init", "-b", "main"], { cwd: tempDir })
     execFileSync("git", ["config", "user.email", "test@example.com"], { cwd: tempDir })
     execFileSync("git", ["config", "user.name", "Test"], { cwd: tempDir })
@@ -380,7 +380,7 @@ describe("runPipeline stampOnly", () => {
     )
     execFileSync("git", ["add", "package.json"], { cwd: tempDir })
     execFileSync("git", ["commit", "-m", "init"], { cwd: tempDir })
-    remoteDir = fs.mkdtempSync(path.join(os.tmpdir(), "releasekit-remote-"))
+    remoteDir = fs.mkdtempSync(path.join(os.tmpdir(), "release-kit-remote-"))
     execFileSync("git", ["init", "--bare", remoteDir], { cwd: tempDir })
     execFileSync("git", ["remote", "add", "origin", remoteDir], { cwd: tempDir })
     execFileSync("git", ["push", "-u", "origin", "main"], { cwd: tempDir })

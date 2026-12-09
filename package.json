@@ -1,10 +1,10 @@
 {
-  "name": "@crossingcontour/releasekit",
+  "name": "@crossingcontour/release-kit",
   "version": "1.1.4",
   "description": "Config-driven local releases with version stamping, deploy hooks, and safe git operations",
   "type": "module",
   "bin": {
-    "releasekit": "./dist/cli.js"
+    "release-kit": "./dist/cli.js"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -18,12 +18,12 @@
     "dist",
     "shell",
     "docs",
-    "releasekit.config.example.json"
+    "release-kit.config.example.json"
   ],
   "author": "Jeremy Davidson",
-  "homepage": "https://github.com/jeremydavidson/releasekit#readme",
+  "homepage": "https://github.com/jeremydavidson/release-kit#readme",
   "bugs": {
-    "url": "https://github.com/jeremydavidson/releasekit/issues"
+    "url": "https://github.com/jeremydavidson/release-kit/issues"
   },
   "publishConfig": {
     "access": "public"
@@ -37,8 +37,8 @@
     "docs:api": "typedoc",
     "dev": "tsx src/cli.ts",
     "lint": "yarn typecheck",
-    "release": "releasekit release",
-    "release:status": "releasekit status",
+    "release": "release-kit release",
+    "release:status": "release-kit status",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
@@ -72,6 +72,6 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/jeremydavidson/releasekit.git"
+    "url": "git+https://github.com/jeremydavidson/release-kit.git"
   }
 }

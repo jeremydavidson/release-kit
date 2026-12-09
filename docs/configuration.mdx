@@ -6,7 +6,7 @@ keywords: ["configuration", "stamps", "channels", "deploy hooks"]
 
 ## Discovery and validation
 
-releasekit searches for `releasekit.config.json` from the current directory
+release-kit searches for `release-kit.config.json` from the current directory
 up through its parents. It also supports legacy `release.config.*` files.
 Configurations are validated before a pipeline starts.
 
@@ -29,13 +29,13 @@ channel may run.
 ## Deploy and verification
 
 `qualityGate`, `deploy`, and `verify` accept shell commands. Deploy hooks can
-be filtered by channel or by a flag such as `--aws`. releasekit sets
+be filtered by channel or by a flag such as `--aws`. release-kit sets
 `RELEASE_VERSION`, `RELEASE_CHANNEL`, and `RELEASE_VERSION_BUMPED` for hooks.
 
 ## Content gating and build info
 
 `versionGate.paths` defines content to hash. If the hash matches the previous
-`build-info.json`, releasekit can increment a build counter without creating a
+`build-info.json`, release-kit can increment a build counter without creating a
 new semantic version. Ignore generated version outputs so they do not
 continually trigger new releases.
 

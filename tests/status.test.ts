@@ -27,7 +27,7 @@ function git(cwd: string, args: string[]): void {
 }
 
 function makeRepo(): string {
-  tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "releasekit-status-"))
+  tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "release-kit-status-"))
   git(tempDir, ["init"])
   git(tempDir, ["config", "user.email", "test@example.com"])
   git(tempDir, ["config", "user.name", "Test"])
@@ -65,7 +65,7 @@ describe("getReleaseStatus", () => {
   })
 
   it("falls back to chore: released commit messages", () => {
-    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "releasekit-status-"))
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "release-kit-status-"))
     const root = tempDir
     git(root, ["init"])
     git(root, ["config", "user.email", "test@example.com"])
@@ -85,7 +85,7 @@ describe("getReleaseStatus", () => {
     git(root, ["add", "a.txt"])
     git(root, ["commit", "-m", "feat: after tag"])
 
-    // Simulate releasekit stamp+commit: gitSha field is the parent (pre-commit HEAD).
+    // Simulate release-kit stamp+commit: gitSha field is the parent (pre-commit HEAD).
     const parent = getGitHead(root)!
     writeBuildInfo(path.join(root, "build-info.json"), {
       version: "1.0.0",

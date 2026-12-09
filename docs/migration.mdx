@@ -1,23 +1,23 @@
 ---
 title: "Migration"
-description: "Move an existing release script to releasekit."
+description: "Move an existing release script to release-kit."
 keywords: ["migration", "thin wrapper", "release scripts"]
 ---
 
-Start by adding a `releasekit.config.json` that maps the version files your
+Start by adding a `release-kit.config.json` that maps the version files your
 current script updates. Keep your existing package scripts while you compare
 output:
 
 ```json
 {
   "scripts": {
-    "releasekit:status": "releasekit status",
-    "release": "releasekit release"
+    "release-kit:status": "release-kit status",
+    "release": "release-kit release"
   }
 }
 ```
 
-Use `releasekit sync` for a stamp-only compatibility step. The example thin
+Use `release-kit sync` for a stamp-only compatibility step. The example thin
 wrapper in `docs/thin-wrapper.example.ts` shows how a legacy script can
 forward flags while soft-skipping status checks when the global binary is not
 installed.

@@ -175,7 +175,7 @@ type ProjectRunPlan = {
 }
 
 /**
- * Absolute paths releasekit may mutate for a project and must restore on failure.
+ * Absolute paths release-kit may mutate for a project and must restore on failure.
  *
  * Includes stamp targets plus `git.extraPaths` (quality gates often rewrite
  * those after stamp — e.g. dependency ranges, lockfiles, compatibility docs).
@@ -413,12 +413,12 @@ export function incrementBuildInfo(input: {
     throw new Error(
       input.projectId
         ? `Unknown project id: ${input.projectId}`
-        : "No releasekit projects configured",
+        : "No release-kit projects configured",
     )
   }
   if (!plan.buildInfo.enabled) {
     throw new Error(
-      `buildInfo.enabled is false for project ${plan.id}; enable it in releasekit config`,
+      `buildInfo.enabled is false for project ${plan.id}; enable it in release-kit config`,
     )
   }
   if (!plan.buildInfo.incrementOn.includes("deploy")) {

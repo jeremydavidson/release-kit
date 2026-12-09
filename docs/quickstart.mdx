@@ -1,19 +1,19 @@
 ---
 title: "Quickstart"
-description: "Install releasekit and create a first dry-run release."
-keywords: ["installation", "quickstart", "releasekit config"]
+description: "Install release-kit and create a first dry-run release."
+keywords: ["installation", "quickstart", "release-kit config"]
 ---
 
 ## Install the CLI
 
 ```bash
-npm install --global @crossingcontour/releasekit
-releasekit --help
+npm install --global @crossingcontour/release-kit
+release-kit --help
 ```
 
 ## Add configuration
 
-Create `releasekit.config.json` beside your package manifest:
+Create `release-kit.config.json` beside your package manifest:
 
 ```json
 {
@@ -36,20 +36,20 @@ Create `releasekit.config.json` beside your package manifest:
 }
 ```
 
-Use the [complete example](https://github.com/jeremydavidson/releasekit/blob/main/releasekit.config.example.json)
+Use the [complete example](https://github.com/jeremydavidson/release-kit/blob/main/release-kit.config.example.json)
 when you need build info, content-hash gating, or deploy hooks.
 
 ## Check readiness
 
 ```bash
-releasekit status
-releasekit status --json
+release-kit status
+release-kit status --json
 ```
 
 Run a dry release before allowing changes:
 
 ```bash
-releasekit release --channel dev --bump patch --yes --dry-run
+release-kit release --channel dev --bump patch --yes --dry-run
 ```
 
 When the output is correct, remove `--dry-run`. Use `--skip-git` when you only

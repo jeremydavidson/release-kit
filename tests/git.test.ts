@@ -31,7 +31,7 @@ function git(cwd: string, args: string[]): string {
 }
 
 function makeRepo(): string {
-  tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "releasekit-git-"))
+  tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "release-kit-git-"))
   git(tempDir, ["init"])
   git(tempDir, ["checkout", "-b", "main"])
   git(tempDir, ["config", "user.email", "test@example.com"])

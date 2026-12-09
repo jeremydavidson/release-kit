@@ -20,7 +20,7 @@ afterEach(() => {
 })
 
 function makeTemp(): string {
-  tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "releasekit-stamp-"))
+  tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "release-kit-stamp-"))
   return tempDir
 }
 

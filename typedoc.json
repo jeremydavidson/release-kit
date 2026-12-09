@@ -1,10 +1,12 @@
 {
-  "entryPoints": ["src/index.ts"],
+  "entryPoints": [
+    "src/index.ts"
+  ],
   "entryPointStrategy": "resolve",
   "out": "docs/api",
   "readme": "none",
   "excludePrivate": true,
   "excludeInternal": true,
   "plugin": [],
-  "name": "releasekit API"
+  "name": "release-kit API"
 }

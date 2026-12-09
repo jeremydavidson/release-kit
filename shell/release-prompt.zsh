@@ -1,4 +1,4 @@
-# releasekit zsh RPROMPT helper
+# release-kit zsh RPROMPT helper
 # - [need-rel] / [need-rel+N] when a deploy is needed (commits after build-info stamp)
 # - [in-sync...] when HEAD is the last build-info commit (even with post-tag history)
 # - Falls back to commits-since-tag when build-info is not configured
@@ -6,21 +6,21 @@
 # Emits literal %F{...}%f sequences (print -rn, not -P) so zsh prompt_subst
 # colors them with correct visible width (flush right).
 #
-# Detection: walks upward from cwd for releasekit.config.json / release.config.*
-# (same as the CLI). Status is delegated to `releasekit status` so the prompt
+# Detection: walks upward from cwd for release-kit.config.json / release.config.*
+# (same as the CLI). Status is delegated to `release-kit status` so the prompt
 # and CLI share one definition of "needs deploy".
 #
 # Usage in ~/.zshrc (see docs/zshrc-snippet.zsh):
 #
-#   releasekit_prompt() {
+#   release-kit_prompt() {
 #     ...
-#     _releasekit_do_release_prompt
+#     _release-kit_do_release_prompt
 #   }
-#   RPROMPT='$(releasekit_prompt)'
+#   RPROMPT='$(release-kit_prompt)'
 
-_releasekit_config_markers() {
+_release-kit_config_markers() {
   local dir=$1
-  [[ -f "$dir/releasekit.config.json" \
+  [[ -f "$dir/release-kit.config.json" \
      || -f "$dir/release.config.json" \
      || -f "$dir/release.config.ts" \
      || -f "$dir/release.config.mts" \
@@ -31,12 +31,12 @@ _releasekit_config_markers() {
      || -f "$dir/scripts/release.ts" ]]
 }
 
-# Walk parents from start (default: $PWD) looking for a releasekit config dir.
+# Walk parents from start (default: $PWD) looking for a release-kit config dir.
 # Prints the directory path on success.
-_releasekit_find_config_dir() {
+_release-kit_find_config_dir() {
   local d=${1:-$PWD}
   while [[ -n "$d" && "$d" != "/" ]]; do
-    if _releasekit_config_markers "$d"; then
+    if _release-kit_config_markers "$d"; then
       print -rn -- "$d"
       return 0
     fi
@@ -45,18 +45,18 @@ _releasekit_find_config_dir() {
   return 1
 }
 
-_releasekit_do_release_prompt() {
+_release-kit_do_release_prompt() {
   local start=${1:-$PWD}
   local line
 
-  _releasekit_find_config_dir "$start" >/dev/null || return
+  _release-kit_find_config_dir "$start" >/dev/null || return
 
   # Prefer the installed CLI so status semantics stay in one place.
-  if ! command -v releasekit >/dev/null 2>&1; then
+  if ! command -v release-kit >/dev/null 2>&1; then
     return
   fi
 
-  line=$(releasekit status --cwd "$start" 2>/dev/null) || return
+  line=$(release-kit status --cwd "$start" 2>/dev/null) || return
   [[ -n "$line" && "$line" != "no-release" ]] || return
 
   case $line in
@@ -77,5 +77,5 @@ _releasekit_do_release_prompt() {
 
 # Back-compat alias for existing release prompt snippets
 _sprig_do_release_prompt() {
-  _releasekit_do_release_prompt "$@"
+  _release-kit_do_release_prompt "$@"
 }

@@ -1,6 +1,6 @@
 # Architecture
 
-releasekit keeps release orchestration explicit. The CLI loads a validated
+release-kit keeps release orchestration explicit. The CLI loads a validated
 configuration, builds one or more project plans, and passes those plans
 through a small pipeline.
 
@@ -29,7 +29,7 @@ The configuration is executable release policy. `qualityGate`, `deploy`, and
 directory. Only use configurations from repositories you trust.
 
 The pipeline snapshots files before stamping. If a quality gate, deploy hook,
-or verification command fails and rollback is enabled, releasekit restores the
+or verification command fails and rollback is enabled, release-kit restores the
 files it changed before returning the failure.
 
 Git commits use explicit pathspecs for stamped files and configured extra
@@ -48,4 +48,4 @@ effort because a remote may become unavailable after a partial push.
 - `cli.ts` adapts command-line options to the library.
 
 The public library exports these modules through `src/index.ts`. The CLI is a
-thin adapter and is published as the `releasekit` executable.
+thin adapter and is published as the `release-kit` executable.

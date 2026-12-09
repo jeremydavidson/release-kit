@@ -15,10 +15,10 @@ afterEach(() => {
 })
 
 describe("loadReleaseConfig", () => {
-  it("loads releasekit.config.json", async () => {
-    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "releasekit-cfg-"))
+  it("loads release-kit.config.json", async () => {
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "release-kit-cfg-"))
     fs.writeFileSync(
-      path.join(tempDir, "releasekit.config.json"),
+      path.join(tempDir, "release-kit.config.json"),
       JSON.stringify({
         versionStyle: { padPatch: true },
         git: { commitTemplate: "chore: released {version}" },
@@ -26,15 +26,15 @@ describe("loadReleaseConfig", () => {
     )
 
     const { config, path: configPath } = await loadReleaseConfig(tempDir)
-    expect(configPath).toContain("releasekit.config.json")
+    expect(configPath).toContain("release-kit.config.json")
     expect(config.versionStyle.padPatch).toBe(true)
     expect(config.git.commitTemplate).toBe("chore: released {version}")
   })
 
-  it("prefers releasekit.config.json over legacy release.config.ts", async () => {
-    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "releasekit-cfg-"))
+  it("prefers release-kit.config.json over legacy release.config.ts", async () => {
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "release-kit-cfg-"))
     fs.writeFileSync(
-      path.join(tempDir, "releasekit.config.json"),
+      path.join(tempDir, "release-kit.config.json"),
       JSON.stringify({ versionStyle: { padPatch: true } }),
     )
     fs.writeFileSync(
@@ -43,14 +43,14 @@ describe("loadReleaseConfig", () => {
     )
 
     const { config, path: configPath } = await loadReleaseConfig(tempDir)
-    expect(configPath).toContain("releasekit.config.json")
+    expect(configPath).toContain("release-kit.config.json")
     expect(config.versionStyle.padPatch).toBe(true)
   })
 
-  it("walks parent directories for releasekit.config.json", async () => {
-    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "releasekit-cfg-"))
+  it("walks parent directories for release-kit.config.json", async () => {
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "release-kit-cfg-"))
     fs.writeFileSync(
-      path.join(tempDir, "releasekit.config.json"),
+      path.join(tempDir, "release-kit.config.json"),
       JSON.stringify({
         versionStyle: { padPatch: true },
       }),
@@ -59,7 +59,7 @@ describe("loadReleaseConfig", () => {
     fs.mkdirSync(nested, { recursive: true })
 
     const { config, path: configPath } = await loadReleaseConfig(nested)
-    expect(configPath).toBe(path.join(tempDir, "releasekit.config.json"))
+    expect(configPath).toBe(path.join(tempDir, "release-kit.config.json"))
     expect(config.versionStyle.padPatch).toBe(true)
   })
 })

@@ -1,42 +1,42 @@
-# releasekit
+# release-kit
 
-[![CI](https://github.com/jeremydavidson/releasekit/actions/workflows/ci.yml/badge.svg)](https://github.com/jeremydavidson/releasekit/actions/workflows/ci.yml)
-[![npm](https://img.shields.io/npm/v/@crossingcontour/releasekit)](https://www.npmjs.com/package/@crossingcontour/releasekit)
+[![CI](https://github.com/jeremydavidson/release-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/jeremydavidson/release-kit/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/@crossingcontour/release-kit)](https://www.npmjs.com/package/@crossingcontour/release-kit)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
 Unified **local** release toolkit: bump semver, stamp version files, run deploy hooks, then commit / tag / push.
 
 Config-driven local releases for applications, services, and multi-project
-workspaces. releasekit is MIT licensed and designed as a **global PATH CLI**:
-consumer repositories ship `releasekit.config.json` plus thin wrappers, not a
+workspaces. release-kit is MIT licensed and designed as a **global PATH CLI**:
+consumer repositories ship `release-kit.config.json` plus thin wrappers, not a
 runtime dependency.
 
 [Documentation](./docs/index.mdx) ·
-[npm](https://www.npmjs.com/package/@crossingcontour/releasekit) ·
+[npm](https://www.npmjs.com/package/@crossingcontour/release-kit) ·
 [Architecture](./ARCHITECTURE.md)
 
 ## Install
 
 ```bash
-npm install --global @crossingcontour/releasekit
-releasekit --help
+npm install --global @crossingcontour/release-kit
+release-kit --help
 ```
 
 ### Local development
 
-Build from a checkout, then put the `releasekit` bin on PATH with `npm link`:
+Build from a checkout, then put the `release-kit` bin on PATH with `npm link`:
 
 ```bash
-cd releasekit
+cd release-kit
 yarn
 yarn build
 npm link
 # optional Yarn registration for other workflows:
 yarn link
-releasekit --help
+release-kit --help
 ```
 
-`npm link` symlinks `releasekit` into the npm global bin directory (ensure that
+`npm link` symlinks `release-kit` into the npm global bin directory (ensure that
 directory is on your `PATH`).
 
 Clones of product repos **do not** need this package installed. Sync/status wrappers should soft-skip when the binary is missing; `release` should fail with a clear install hint.
@@ -45,18 +45,18 @@ Clones of product repos **do not** need this package installed. Sync/status wrap
 
 Keep only:
 
-1. **`releasekit.config.json`** at the repo root (or a parent — the CLI walks upward).
-2. **Thin scripts** that call `releasekit` on PATH (see [`docs/thin-wrapper.example.ts`](./docs/thin-wrapper.example.ts)).
+1. **`release-kit.config.json`** at the repo root (or a parent — the CLI walks upward).
+2. **Thin scripts** that call `release-kit` on PATH (see [`docs/thin-wrapper.example.ts`](./docs/thin-wrapper.example.ts)).
 3. **package.json scripts** such as `"release": "tsx scripts/sync-version.ts"` / `"sync-version": "…"`.
 
-Do **not** add `@crossingcontour/releasekit` to `dependencies` / `devDependencies`, and do not vendor tarballs.
+Do **not** add `@crossingcontour/release-kit` to `dependencies` / `devDependencies`, and do not vendor tarballs.
 
 ```json
 {
   "scripts": {
     "release": "tsx scripts/sync-version.ts",
-    "sync-version": "tsx scripts/run-releasekit.ts sync --soft",
-    "releasekit:status": "tsx scripts/run-releasekit.ts status --soft"
+    "sync-version": "tsx scripts/run-release-kit.ts sync --soft",
+    "release-kit:status": "tsx scripts/run-release-kit.ts status --soft"
   }
 }
 ```
@@ -64,18 +64,18 @@ Do **not** add `@crossingcontour/releasekit` to `dependencies` / `devDependencie
 ## CLI
 
 ```bash
-releasekit release              # bump? → stamp → gate? → deploy[] → verify? → git
-releasekit release --channel dev --bump patch -y
-releasekit release --force-bump # bump semver even when versionGate hash matches
-releasekit release --aws --vercel   # unknown --flags become deploy `when.flag` matches
-releasekit sync                 # stamp-only from current package.json (no bump/git)
-releasekit build                # print versionGate hash / build-info fields
-releasekit build --increment    # bump build counter only (deploy footers, no tag)
-releasekit status               # one-line: in-sync | need-rel+N | need-rel+N↑M
-releasekit status --json
+release-kit release              # bump? → stamp → gate? → deploy[] → verify? → git
+release-kit release --channel dev --bump patch -y
+release-kit release --force-bump # bump semver even when versionGate hash matches
+release-kit release --aws --vercel   # unknown --flags become deploy `when.flag` matches
+release-kit sync                 # stamp-only from current package.json (no bump/git)
+release-kit build                # print versionGate hash / build-info fields
+release-kit build --increment    # bump build counter only (deploy footers, no tag)
+release-kit status               # one-line: in-sync | need-rel+N | need-rel+N↑M
+release-kit status --json
 ```
 
-Config discovery: look for `releasekit.config.json` in the cwd, then each parent directory up to the filesystem root. TypeScript configs load via **jiti** (bundled with the CLI).
+Config discovery: look for `release-kit.config.json` in the cwd, then each parent directory up to the filesystem root. TypeScript configs load via **jiti** (bundled with the CLI).
 
 ### Security
 
@@ -86,7 +86,7 @@ trusted repositories and review configuration changes before executing them.
 
 ## Config schema
 
-Plain JSON at the repo root (preferred name **`releasekit.config.json`**):
+Plain JSON at the repo root (preferred name **`release-kit.config.json`**):
 
 ```json
 {
@@ -120,7 +120,7 @@ Plain JSON at the repo root (preferred name **`releasekit.config.json`**):
 }
 ```
 
-See `releasekit.config.example.json` in this package. Legacy `release.config.*` filenames are still discovered as a fallback.
+See `release-kit.config.example.json` in this package. Legacy `release.config.*` filenames are still discovered as a fallback.
 
 ### Stamp targets
 
@@ -134,7 +134,7 @@ See `releasekit.config.example.json` in this package. Legacy `release.config.*` 
 
 ### build-info + versionGate (optional)
 
-When `buildInfo.enabled` is true, releasekit maintains a committed `build-info.json`:
+When `buildInfo.enabled` is true, release-kit maintains a committed `build-info.json`:
 
 ```json
 {
@@ -218,7 +218,7 @@ Ship `shell/release-prompt.zsh` plus a ready-to-paste snippet at
 [`docs/zshrc-snippet.zsh`](./docs/zshrc-snippet.zsh). **Copy the snippet into
 `~/.zshrc` after oh-my-zsh / your theme** — do not overwrite the whole file.
 
-Detection walks upward from `$PWD` for **`releasekit.config.json`** (same as the CLI),
+Detection walks upward from `$PWD` for **`release-kit.config.json`** (same as the CLI),
 then legacy `release.config.*` / `scripts/sync-version.ts` / `scripts/release.ts`.
 It does **not** look for a package.json dependency.
 
@@ -227,11 +227,11 @@ child checkout you see that repo’s `[need-rel+N]` / `[in-sync...]`; at the par
 config directory the prompt aggregates all project repos (need-rel if any child
 needs a release). Single-project configs still use the config directory’s git root.
 
-Call `_releasekit_do_release_prompt` with `$PWD` (the default) — do not pass the
+Call `_release-kit_do_release_prompt` with `$PWD` (the default) — do not pass the
 config directory as the start path, or multi-project resolution will always
 aggregate.
 
-Or use the CLI: `releasekit status` (same semantics as a one-liner).
+Or use the CLI: `release-kit status` (same semantics as a one-liner).
 
 ### Safety notes (git)
 
@@ -241,14 +241,14 @@ Or use the CLI: `releasekit status` (same semantics as a one-liner).
 - Branch and tag are pushed separately; partial push triggers remote + local rollback when enabled.
 - Local rollback uses `git reset --mixed` (not `--hard`) and the configured `tagTemplate`.
 - Dirty worktrees refuse a full release unless `--allow-dirty` or `--skip-git`.
-- `releasekit sync` (stamp-only) skips channel/branch gates.
+- `release-kit sync` (stamp-only) skips channel/branch gates.
 
 ## Migration guide
 
 1. **Install the CLI globally** on maintainer machines (`npm link` from this package, later `npm i -g`).
-2. **Add `releasekit.config.json`** mapping your old hardcoded paths/commands.
-3. **Thin wrappers** — parse legacy flags, then `spawn` `releasekit` from PATH (soft-skip for sync/status). Copy [`docs/thin-wrapper.example.ts`](./docs/thin-wrapper.example.ts).
-4. **Remove** `@crossingcontour/releasekit` from package.json and any `vendor/*releasekit*.tgz`.
+2. **Add `release-kit.config.json`** mapping your old hardcoded paths/commands.
+3. **Thin wrappers** — parse legacy flags, then `spawn` `release-kit` from PATH (soft-skip for sync/status). Copy [`docs/thin-wrapper.example.ts`](./docs/thin-wrapper.example.ts).
+4. **Remove** `@crossingcontour/release-kit` from package.json and any `vendor/*release-kit*.tgz`.
 5. **Port tests**: keep calling your old helpers until golden parity, then delete local `release-version.ts` when unused.
 6. **Do not big-bang** every repo — pilot one, then family rollouts.
 
@@ -265,13 +265,13 @@ import {
   runPipeline,
   stampAll,
   getReleaseStatus,
-} from "@crossingcontour/releasekit"
+} from "@crossingcontour/release-kit"
 ```
 
 ## Develop
 
 ```bash
-cd releasekit
+cd release-kit
 yarn
 yarn test
 yarn build

@@ -1,22 +1,22 @@
 ---
 title: "Git safety and rollback"
-description: "Understand releasekit's worktree, commit, tag, and rollback behavior."
+description: "Understand release-kit's worktree, commit, tag, and rollback behavior."
 keywords: ["git", "rollback", "release safety", "tags"]
 ---
 
-releasekit refuses detached HEAD releases and dirty worktrees unless you
+release-kit refuses detached HEAD releases and dirty worktrees unless you
 explicitly pass `--allow-dirty` or use a stamp-only command.
 
 Commits use explicit pathspecs for stamped files, build-info, and configured
 `git.extraPaths`. Unrelated staged changes are left alone.
 
-Before stamping, releasekit snapshots affected files. If a quality gate,
+Before stamping, release-kit snapshots affected files. If a quality gate,
 deploy hook, or verification command fails and `rollbackOnDeployFailure` is
 enabled, it restores those files. Git rollback uses a mixed reset so unrelated
 working-tree changes are preserved.
 
 Branch and tag pushes are separate operations. If a partial push fails,
-releasekit attempts the configured remote rollback, but remote rollback cannot
+release-kit attempts the configured remote rollback, but remote rollback cannot
 be guaranteed if the remote is unavailable.
 
 Treat release configuration as executable policy. Review shell commands before

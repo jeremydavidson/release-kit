@@ -148,7 +148,7 @@ async function cmdRelease(opts: {
     )
   }
 
-  p.intro(pc.bgCyan(pc.black(" releasekit ")))
+  p.intro(pc.bgCyan(pc.black(" release-kit ")))
   if (configPath) {
     console.log(pc.dim(`Config: ${configPath}`))
   } else {
@@ -316,7 +316,7 @@ async function cmdSync(opts: {
   const cwd = opts.cwd ?? process.cwd()
   const { config, path: configPath } = await loadReleaseConfig(cwd, opts.config)
 
-  p.intro(pc.bgCyan(pc.black(" releasekit sync ")))
+  p.intro(pc.bgCyan(pc.black(" release-kit sync ")))
   if (configPath) {
     console.log(pc.dim(`Config: ${configPath}`))
   }
@@ -367,7 +367,7 @@ async function resolveConfiguredStatus(cwd: string): Promise<ReleaseStatus> {
   try {
     const { config, path: configPath } = await loadReleaseConfig(cwd)
     if (!configPath) {
-      // No releasekit config in parents — fall back to commits-since-tag.
+      // No release-kit config in parents — fall back to commits-since-tag.
       return getReleaseStatus(cwd)
     }
     const configDir = path.dirname(configPath)
@@ -411,12 +411,12 @@ async function cmdStatus(opts: {
 const program = new Command()
 
 program
-  .name("releasekit")
+  .name("release-kit")
   .description(
     "Unified local release toolkit: bump, stamp, deploy hooks, git tag/push",
   )
   // Keep toolkit version on -V only so subcommands can own `--version <semver>`.
-  .version(packageJson.version, "-V, --releasekit-version")
+  .version(packageJson.version, "-V, --release-kit-version")
 
 program
   .command("release")

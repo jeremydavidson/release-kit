@@ -1,6 +1,6 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "name": "releasekit",
+  "name": "release-kit",
   "theme": "mint",
   "colors": {
     "primary": "#2563EB",
@@ -17,21 +17,34 @@
     "groups": [
       {
         "group": "Start",
-        "pages": ["docs/index", "docs/quickstart", "docs/comparison"]
+        "pages": [
+          "docs/index",
+          "docs/quickstart",
+          "docs/comparison"
+        ]
       },
       {
-        "group": "Use releasekit",
-        "pages": ["docs/configuration", "docs/cli", "docs/git-safety", "docs/shell-prompt", "docs/migration"]
+        "group": "Use release-kit",
+        "pages": [
+          "docs/configuration",
+          "docs/cli",
+          "docs/git-safety",
+          "docs/shell-prompt",
+          "docs/migration"
+        ]
       },
       {
         "group": "Reference",
-        "pages": ["docs/architecture", "docs/api"]
+        "pages": [
+          "docs/architecture",
+          "docs/api"
+        ]
       }
     ]
   },
   "footer": {
     "socials": {
-      "github": "https://github.com/jeremydavidson/releasekit",
+      "github": "https://github.com/jeremydavidson/release-kit",
       "x": "https://x.com/jeremydavidson"
     }
   }

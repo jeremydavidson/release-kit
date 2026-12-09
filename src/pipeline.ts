@@ -596,7 +596,7 @@ export async function runPipeline(
       }
     }
 
-    if (!options.skipDeploy && !options.dryRun) {
+    if (!options.skipDeploy) {
       for (const plan of plans) {
         for (const hook of plan.deploy) {
           if (!shouldRunDeploy(hook, channel, flags, versionBumped)) {
@@ -605,6 +605,10 @@ export async function runPipeline(
           const hookCwd = hook.cwd
             ? resolveProjectRoot(plan.root, hook.cwd)
             : plan.root
+          if (options.dryRun) {
+            console.log(`[dry-run] deploy ${hook.id}: ${hook.command}`)
+            continue
+          }
           console.log(`Deploy ${hook.id}: ${hook.command}`)
           try {
             runShellCommand(hook.command, hookCwd, env)

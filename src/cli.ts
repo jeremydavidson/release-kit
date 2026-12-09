@@ -152,7 +152,9 @@ async function cmdRelease(opts: {
   if (configPath) {
     console.log(pc.dim(`Config: ${configPath}`))
   } else {
-    console.log(pc.dim("Config: defaults (no release.config.* found)"))
+    console.log(
+      pc.dim("Config: defaults (no release-kit.config.json / release.config.* found)"),
+    )
   }
   console.log(`Branch: ${branch}`)
   console.log(`Channel: ${channel}`)

@@ -321,6 +321,42 @@ describe("runPipeline stampOnly", () => {
     expect(fs.existsSync(path.join(cwd, "ignored"))).toBe(false)
   })
 
+  it("prints matching deploy hooks during dry-run without executing them", async () => {
+    const cwd = makeProject()
+    const config = parseReleaseConfig({
+      stamp: [{ type: "packageJson", path: "package.json" }],
+      deploy: [
+        {
+          id: "aws",
+          command: `node -e "require('fs').writeFileSync('deployed', 'yes')"`,
+          when: { flag: "aws", channel: "prod" },
+        },
+      ],
+    })
+    const lines: string[] = []
+    const originalLog = console.log
+    console.log = (...args: unknown[]) => {
+      lines.push(args.map(String).join(" "))
+    }
+
+    try {
+      await runPipeline({
+        cwd,
+        config,
+        bump: "patch",
+        channel: "prod",
+        deployFlags: ["aws"],
+        skipGit: true,
+        dryRun: true,
+      })
+    } finally {
+      console.log = originalLog
+    }
+
+    expect(lines.some((line) => line.includes("[dry-run] deploy aws:"))).toBe(true)
+    expect(fs.existsSync(path.join(cwd, "deployed"))).toBe(false)
+  })
+
   it("skips deploy hooks gated on versionBumped when the hash matches", async () => {
     const cwd = makeProject()
     fs.mkdirSync(path.join(cwd, "packages/sdk"), { recursive: true })

@@ -50,7 +50,7 @@
     "commander": "^13.1.0",
     "jiti": "^2.4.2",
     "picocolors": "^1.1.1",
-    "zod": "^3.24.4"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
@@ -59,7 +59,7 @@
     "tsx": "^4.19.3",
     "typedoc": "^0.28.14",
     "typescript": "^5.8.3",
-    "vitest": "^3.1.2"
+    "vitest": "^4.1.11"
   },
   "keywords": [
     "release",

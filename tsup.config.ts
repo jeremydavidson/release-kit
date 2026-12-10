@@ -26,4 +26,18 @@ export default defineConfig([
     },
     shims: true,
   },
+  {
+    entry: ["src/mcp.ts"],
+    format: ["esm"],
+    target: "node18",
+    outDir: "dist",
+    clean: false,
+    sourcemap: true,
+    dts: true,
+    splitting: false,
+    banner: {
+      js: "#!/usr/bin/env node",
+    },
+    shims: true,
+  },
 ])

@@ -736,4 +736,22 @@ program
     }
   })
 
+program
+  .command("mcp")
+  .description("Run the local stdio MCP server for LLM-assisted setup")
+  .action(async () => {
+    try {
+      const { StdioServerTransport } = await import(
+        "@modelcontextprotocol/sdk/server/stdio.js"
+      )
+      const { createReleaseKitMcpServer } = await import("./mcp/server.js")
+      const server = createReleaseKitMcpServer()
+      const transport = new StdioServerTransport()
+      await server.connect(transport)
+    } catch (err) {
+      console.error(err instanceof Error ? err.message : err)
+      process.exitCode = 1
+    }
+  })
+
 program.parseAsync(process.argv)

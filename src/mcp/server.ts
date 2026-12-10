@@ -20,7 +20,20 @@ import {
 } from "./guide.js"
 
 const require = createRequire(import.meta.url)
-const packageJson = require("../../package.json") as { version: string }
+
+function loadPackageJson(): { version: string } {
+  const candidates = ["../package.json", "../../package.json"]
+  for (const candidate of candidates) {
+    try {
+      return require(candidate) as { version: string }
+    } catch {
+      // try next (dist vs src layout)
+    }
+  }
+  return { version: "0.0.0" }
+}
+
+const packageJson = loadPackageJson()
 
 const stampTargetSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("packageJson"), path: z.string() }),
@@ -62,8 +75,10 @@ const deployChoiceSchema = z.union([
 function exampleConfigText(): string {
   const here = path.dirname(fileURLToPath(import.meta.url))
   const candidates = [
-    path.resolve(here, "../../releasekit.config.example.json"),
+    // Bundled entry: dist/mcp.js → ../releasekit.config.example.json
     path.resolve(here, "../releasekit.config.example.json"),
+    // Source/test layout: src/mcp/server.ts → ../../releasekit.config.example.json
+    path.resolve(here, "../../releasekit.config.example.json"),
   ]
   for (const candidate of candidates) {
     try {

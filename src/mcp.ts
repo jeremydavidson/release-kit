@@ -1,6 +1,6 @@
-#!/usr/bin/env node
 /**
  * stdio MCP entry. Do not write to stdout except JSON-RPC (use stderr for logs).
+ * Shebang is injected by the tsup banner.
  */
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 

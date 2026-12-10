@@ -107,3 +107,24 @@ export {
   type InitHints,
   type WriteInitConfigOptions,
 } from "./init.js"
+
+export {
+  detectMonorepo,
+  detectPackageManager,
+  inspectProject,
+  resolveWithinRoot,
+  type MonorepoInfo,
+  type PackageManager,
+  type ProjectInspection,
+  type ProjectScripts,
+} from "./inspect.js"
+
+export { createReleaseKitMcpServer } from "./mcp/server.js"
+export {
+  handleGetReleaseStatus,
+  handleInitGuide,
+  handleInspectProject,
+  handleSuggestConfig,
+  handleValidateConfig,
+  handleWriteConfig,
+} from "./mcp/handlers.js"

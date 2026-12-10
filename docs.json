@@ -28,6 +28,7 @@
         "pages": [
           "docs/configuration",
           "docs/cli",
+          "docs/mcp",
           "docs/git-safety",
           "docs/shell-prompt",
           "docs/migration"

@@ -33,6 +33,23 @@ release-kit init
 `init` prompts for the project folder (default cwd), detects common version
 files, and writes `releasekit.config.json`.
 
+### MCP (LLM-assisted setup)
+
+A local stdio MCP server introspects the repo and helps generate config:
+
+```json
+{
+  "mcpServers": {
+    "release-kit": {
+      "command": "npx",
+      "args": ["-y", "@crossingcontour/release-kit", "mcp"]
+    }
+  }
+}
+```
+
+Bins: `release-kit mcp` or `release-kit-mcp`. See [`docs/mcp.mdx`](./docs/mcp.mdx).
+
 ### Local development
 
 Build from a checkout, then put the `release-kit` bin on PATH with `npm link`:

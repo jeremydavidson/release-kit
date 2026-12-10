@@ -17,6 +17,19 @@ Or run once without a global install:
 npx @crossingcontour/release-kit init
 ```
 
+For LLM-assisted setup in Cursor, add the [MCP server](/docs/mcp):
+
+```json
+{
+  "mcpServers": {
+    "release-kit": {
+      "command": "npx",
+      "args": ["-y", "@crossingcontour/release-kit", "mcp"]
+    }
+  }
+}
+```
+
 ## Add configuration
 
 Scaffold a config in the project you want to release:

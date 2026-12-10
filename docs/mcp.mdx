@@ -1,0 +1,58 @@
+---
+title: "MCP server"
+description: "Local stdio MCP for LLM-assisted project introspection and init."
+keywords: ["MCP", "Cursor", "init", "inspect"]
+---
+
+release-kit ships a **local** Model Context Protocol server so an LLM can
+inspect a repo and drive `releasekit.config.json` setup. It runs on stdio with
+filesystem access to the user's project. There is no hosted AWS endpoint for
+this flow.
+
+## Install in Cursor
+
+```json
+{
+  "mcpServers": {
+    "release-kit": {
+      "command": "npx",
+      "args": ["-y", "@crossingcontour/release-kit", "mcp"]
+    }
+  }
+}
+```
+
+After a global install you can use the dedicated bin instead:
+
+```json
+{
+  "mcpServers": {
+    "release-kit": {
+      "command": "release-kit-mcp"
+    }
+  }
+}
+```
+
+## Tools
+
+| Tool | Purpose |
+| --- | --- |
+| `inspect_project` | Detect stamps, monorepo layout, scripts, package manager |
+| `suggest_config` | Propose a config from inspection + answers |
+| `validate_config` | Zod-validate inline JSON or a file under the project root |
+| `write_config` | Write `releasekit.config.json` (`force` required to overwrite) |
+| `get_release_status` | Deploy readiness after setup |
+| `init_guide` | Stage-by-stage instructions for the LLM |
+
+## Resources
+
+- `release-kit://schema`
+- `release-kit://example-config`
+- `release-kit://init-checklist`
+
+## Safety
+
+Tools only read and write under the resolved project root. `write_config` never
+overwrites without `force: true`. The MCP does not run `release` or
+`npm publish`.

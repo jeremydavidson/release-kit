@@ -22,6 +22,17 @@ for pad-patch style, build-info / versionGate, deploy hooks, and an optional
 quality gate. Use `-y` for detected defaults, `--force` to overwrite, and
 `--dry-run` to print JSON without writing.
 
+## `mcp`
+
+Run the local stdio MCP server (also available as the `release-kit-mcp` bin):
+
+```bash
+release-kit mcp
+npx @crossingcontour/release-kit mcp
+```
+
+See [MCP server](/docs/mcp) for Cursor configuration and tool reference.
+
 ## `release`
 
 Resolve a version, stamp files, run configured gates and deploy hooks, then

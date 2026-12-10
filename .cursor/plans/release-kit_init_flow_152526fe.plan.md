@@ -16,7 +16,7 @@ todos:
     status: completed
   - id: verify-commit
     content: Run lint/tests and commit feature-sized chunks
-    status: in_progress
+    status: completed
 isProject: false
 ---
 

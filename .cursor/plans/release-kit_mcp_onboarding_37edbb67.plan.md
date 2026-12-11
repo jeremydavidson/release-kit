@@ -4,19 +4,19 @@ overview: Ship a local stdio MCP server inside `@crossingcontour/release-kit` so
 todos:
   - id: enrich-inspect
     content: Enrich shared project introspection used by CLI init and MCP
-    status: pending
+    status: completed
   - id: mcp-server
     content: Add stdio MCP server, tools/resources, release-kit mcp + release-kit-mcp bins
-    status: pending
+    status: completed
   - id: mcp-tests
     content: Unit-test handlers and smoke list-tools
-    status: pending
+    status: completed
   - id: mcp-docs
     content: Add docs/mcp.mdx, README/quickstart Cursor snippet
-    status: pending
+    status: completed
   - id: mcp-commit
     content: Verify and feature-commit; ready for next npm publish
-    status: pending
+    status: completed
 isProject: false
 ---
 

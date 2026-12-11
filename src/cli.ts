@@ -101,6 +101,11 @@ async function confirmRelease(
   return true
 }
 
+/**
+ * Collect unknown `--flag` names from argv for deploy `when.flag` matching.
+ *
+ * @internal
+ */
 function collectDeployFlags(argv: string[]): string[] {
   const flags: string[] = []
   for (const arg of argv) {
@@ -353,6 +358,11 @@ async function cmdSync(opts: {
   p.outro(pc.green(`Stamped ${result.version}`))
 }
 
+/**
+ * Map config (and optional project overlay) to {@link getReleaseStatus} options.
+ *
+ * @internal
+ */
 function statusOptionsFor(
   config: ReleaseConfig,
   project?: ProjectConfig,
@@ -372,6 +382,7 @@ function statusOptionsFor(
   }
 }
 
+/** Absolute cwd for a multi-project entry relative to the config file. @internal */
 function projectRootFor(
   configDir: string,
   project: ProjectConfig,
@@ -381,6 +392,11 @@ function projectRootFor(
     : path.join(configDir, project.cwd)
 }
 
+/**
+ * Status for prompts/CLI: multi-project aware when a config is found.
+ *
+ * @internal
+ */
 async function resolveConfiguredStatus(cwd: string): Promise<ReleaseStatus> {
   try {
     const { config, path: configPath } = await loadReleaseConfig(cwd)
@@ -426,6 +442,7 @@ async function cmdStatus(opts: {
   console.log(formatStatusLine(status))
 }
 
+/** Exit cleanly when the user cancels a Clack prompt. @internal */
 function cancelIfNeeded(value: unknown): asserts value is NonNullable<typeof value> {
   if (p.isCancel(value)) {
     p.cancel("Cancelled.")
@@ -433,6 +450,11 @@ function cancelIfNeeded(value: unknown): asserts value is NonNullable<typeof val
   }
 }
 
+/**
+ * Seed interactive init answers from {@link inspectProject} suggestions.
+ *
+ * @internal
+ */
 function answersFromInspection(inspection: ProjectInspection): InitAnswers {
   const base = buildDefaultInitAnswers(inspection)
   return {

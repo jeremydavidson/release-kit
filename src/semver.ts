@@ -41,6 +41,9 @@ export function parseVersion(version: string): ParsedVersion {
   }
 }
 
+/**
+ * Format components as `x.y.z` or `x.y.z-beta.N` (optional zero-padded patch).
+ */
 export function formatVersion(
   version: ParsedVersion,
   prerelease: boolean,
@@ -59,6 +62,7 @@ export function formatVersion(
   return `${base}-beta.${version.beta ?? 0}`
 }
 
+/** True for `main` / `master` (prod-style stable channels). */
 export function isStableReleaseBranch(branch: string): boolean {
   return STABLE_BRANCHES.has(branch.trim())
 }
@@ -142,6 +146,9 @@ export function computeNextVersion(
   )
 }
 
+/**
+ * Map interactive prompt choice (`1`/`2`/`3` or empty→patch) to a bump kind.
+ */
 export function releaseTypeFromChoice(choice: string): ReleaseBump | null {
   if (choice === "1" || choice === "") {
     return "patch"

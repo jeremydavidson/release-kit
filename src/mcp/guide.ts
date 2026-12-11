@@ -39,6 +39,15 @@ const GUIDE: Record<InitGuideStage, { ask: string; nextTools: string[] }> = {
   },
 }
 
+/**
+ * Return LLM instructions for one init stage, or an overview when `stage` is omitted.
+ *
+ * Used by the MCP `init_guide` tool so an agent can walk a user through
+ * inspect → suggest → validate → write without inventing the flow.
+ *
+ * @param stage - Optional stage id; omit for the ordered overview checklist
+ * @returns Stage label, full checklist, human/LLM instruction, and next MCP tools
+ */
 export function getInitGuide(stage?: InitGuideStage): {
   stage: InitGuideStage | "overview"
   checklist: InitGuideStage[]
@@ -67,6 +76,10 @@ export function getInitGuide(stage?: InitGuideStage): {
   }
 }
 
+/**
+ * Markdown resource body for `release-kit://init-checklist`.
+ * Mirrors the ordered stages in {@link INIT_GUIDE_STAGES}.
+ */
 export const INIT_CHECKLIST_TEXT = `# release-kit init checklist
 
 1. choose_root — confirm project folder
@@ -78,6 +91,10 @@ export const INIT_CHECKLIST_TEXT = `# release-kit init checklist
 Use MCP tools: inspect_project → suggest_config → validate_config → write_config.
 `
 
+/**
+ * Markdown resource body for `release-kit://schema`.
+ * Short field map for LLMs (not the full Zod schema).
+ */
 export const CONFIG_SCHEMA_SUMMARY = `# releasekit.config.json fields
 
 - versionStyle.padPatch / versionStyle.prerelease

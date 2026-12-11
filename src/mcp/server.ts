@@ -27,6 +27,11 @@ import {
 
 const require = createRequire(import.meta.url)
 
+/**
+ * Resolve this package's version for the MCP server identity (dist or src layout).
+ *
+ * @internal
+ */
 function loadPackageJson(): { version: string } {
   const candidates = ["../package.json", "../../package.json"]
   for (const candidate of candidates) {
@@ -78,6 +83,11 @@ const deployChoiceSchema = z.union([
   }),
 ])
 
+/**
+ * Body for the `release-kit://example-config` resource.
+ *
+ * @internal
+ */
 function exampleConfigText(): string {
   const here = path.dirname(fileURLToPath(import.meta.url))
   const candidates = [

@@ -29,6 +29,7 @@ import {
   type InitGuideStage,
 } from "./guide.js"
 
+/** Optional overrides for the MCP `suggest_config` tool. */
 export type SuggestConfigInput = {
   root?: string
   padPatch?: boolean
@@ -39,6 +40,11 @@ export type SuggestConfigInput = {
   deploy?: InitDeployChoice
 }
 
+/**
+ * MCP success payload: JSON text content plus structuredContent for clients.
+ *
+ * @internal
+ */
 function jsonResult(data: unknown): {
   content: [{ type: "text"; text: string }]
   structuredContent: Record<string, unknown>
@@ -50,6 +56,11 @@ function jsonResult(data: unknown): {
   }
 }
 
+/**
+ * MCP error payload (`isError: true`) with a plain-text message.
+ *
+ * @internal
+ */
 function errorResult(err: unknown): {
   content: [{ type: "text"; text: string }]
   isError: true
@@ -61,6 +72,9 @@ function errorResult(err: unknown): {
   }
 }
 
+/**
+ * MCP `inspect_project`: detect stamps, monorepo layout, scripts, package manager.
+ */
 export function handleInspectProject(input: { root?: string } = {}) {
   try {
     const root = path.resolve(input.root ?? process.cwd())
@@ -71,6 +85,9 @@ export function handleInspectProject(input: { root?: string } = {}) {
   }
 }
 
+/**
+ * MCP `suggest_config`: propose a `releasekit.config.json` from inspection + answers.
+ */
 export function handleSuggestConfig(input: SuggestConfigInput = {}) {
   try {
     const root = path.resolve(input.root ?? process.cwd())
@@ -121,6 +138,10 @@ export function handleSuggestConfig(input: SuggestConfigInput = {}) {
   }
 }
 
+/**
+ * MCP `validate_config`: Zod-parse inline JSON or a file under the project root.
+ * Returns `{ ok: true, config }` or `{ ok: false, issues }` (not `isError`).
+ */
 export function handleValidateConfig(input: {
   config?: unknown
   path?: string
@@ -151,6 +172,10 @@ export function handleValidateConfig(input: {
   }
 }
 
+/**
+ * MCP `write_config`: write `releasekit.config.json` (requires `force` to overwrite).
+ * Paths are confined to the project root; does not run release or publish.
+ */
 export function handleWriteConfig(input: {
   root?: string
   config: unknown
@@ -170,6 +195,9 @@ export function handleWriteConfig(input: {
   }
 }
 
+/**
+ * MCP `get_release_status`: deploy readiness (`need-rel` / `in-sync`) for the project.
+ */
 export async function handleGetReleaseStatus(input: { root?: string } = {}) {
   try {
     const root = path.resolve(input.root ?? process.cwd())
@@ -233,6 +261,9 @@ export async function handleGetReleaseStatus(input: { root?: string } = {}) {
   }
 }
 
+/**
+ * MCP `init_guide`: stage-by-stage LLM instructions (see {@link getInitGuide}).
+ */
 export function handleInitGuide(input: { stage?: InitGuideStage } = {}) {
   try {
     return jsonResult(getInitGuide(input.stage))

@@ -30,6 +30,7 @@ const VERSION_GATE_DIR_CANDIDATES = ["src", "packages", "app", "lib"] as const
 
 const VERSION_TS_CANDIDATES = ["src/version.ts", "src/lib/version.ts"] as const
 
+/** One detected stamp candidate offered during init / MCP suggest. */
 export type DetectedStampOption = {
   id: string
   label: string
@@ -37,6 +38,7 @@ export type DetectedStampOption = {
   selectedByDefault: boolean
 }
 
+/** Filesystem hints from {@link detectInitHints} (stamps + versionGate paths). */
 export type InitHints = {
   root: string
   existingConfigPath: string | null
@@ -45,6 +47,7 @@ export type InitHints = {
   hasPackageJson: boolean
 }
 
+/** Deploy hook choice collected by init or MCP `suggest_config`. */
 export type InitDeployChoice =
   | { kind: "none" }
   | { kind: "npm" }
@@ -55,6 +58,7 @@ export type InitDeployChoice =
       flag?: string
     }
 
+/** Answers that {@link buildInitConfig} turns into a config object. */
 export type InitAnswers = {
   root: string
   stamps: StampTarget[]
@@ -65,11 +69,13 @@ export type InitAnswers = {
   versionGatePaths?: string[]
 }
 
+/** Options for {@link writeReleasekitConfig}. */
 export type WriteInitConfigOptions = {
   force?: boolean
   dryRun?: boolean
 }
 
+/** True when JSON has a top-level `expo` key (Expo app.json). @internal */
 function looksLikeExpoAppJson(filePath: string): boolean {
   try {
     const raw = JSON.parse(readFileSync(filePath, "utf8")) as {
@@ -81,6 +87,7 @@ function looksLikeExpoAppJson(filePath: string): boolean {
   }
 }
 
+/** First matching config filename under `root`, or null. @internal */
 function findExistingConfig(root: string): string | null {
   for (const name of CONFIG_FILENAMES) {
     const candidate = path.join(root, name)
@@ -162,6 +169,9 @@ export function detectInitHints(rootDir: string): InitHints {
   }
 }
 
+/**
+ * Default stamp list: options marked `selectedByDefault`, else package.json.
+ */
 export function defaultStampsFromHints(hints: InitHints): StampTarget[] {
   const selected = hints.stampOptions
     .filter((option) => option.selectedByDefault)
@@ -251,10 +261,12 @@ export function buildInitConfig(answers: InitAnswers): ReleaseConfigInput {
   return config
 }
 
+/** Pretty-print config JSON with a trailing newline. */
 export function formatInitConfig(config: ReleaseConfigInput): string {
   return `${JSON.stringify(config, null, 2)}\n`
 }
 
+/** Absolute path to `releasekit.config.json` under `rootDir`. */
 export function resolveInitConfigPath(rootDir: string): string {
   return path.join(path.resolve(rootDir), INIT_CONFIG_FILENAME)
 }
@@ -287,6 +299,9 @@ export function writeReleasekitConfig(
   return { path: configPath, written: true, contents }
 }
 
+/**
+ * Conservative defaults for non-interactive init (`--yes` / MCP without answers).
+ */
 export function buildDefaultInitAnswers(hints: InitHints): InitAnswers {
   return {
     root: hints.root,

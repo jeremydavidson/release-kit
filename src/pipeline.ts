@@ -56,6 +56,7 @@ import {
   type StampTarget,
 } from "./stamp.js"
 
+/** Inputs for {@link runPipeline} (CLI maps argv into this shape). */
 export type PipelineOptions = {
   cwd: string
   config: ReleaseConfig
@@ -78,6 +79,7 @@ export type PipelineOptions = {
   env?: NodeJS.ProcessEnv
 }
 
+/** Outcome of a completed (or dry-run) pipeline. */
 export type PipelineResult = {
   version: string
   /** True when platform semver advanced (or was forced / explicit). */
@@ -88,6 +90,10 @@ export type PipelineResult = {
   gitState: GitReleaseState | null
 }
 
+/**
+ * Resolved platform version for this run, including whether semver advanced
+ * and the content hash used for versionGate comparisons.
+ */
 export type VersionResolution = {
   version: string
   versionBumped: boolean
@@ -95,6 +101,7 @@ export type VersionResolution = {
   previous: BuildInfoDocument
 }
 
+/** Git bookkeeping for a project that finished stamp/commit before a later failure. @internal */
 type CompletedProjectGit = {
   state: GitReleaseState
   head: string | null
@@ -102,6 +109,13 @@ type CompletedProjectGit = {
   remote: string
 }
 
+/**
+ * Whether a deploy hook should run for this channel, CLI flags, and bump result.
+ *
+ * Honors `when.flag`, `when.channel`, and `when.versionBumped` from config.
+ *
+ * @internal
+ */
 function shouldRunDeploy(
   hook: DeployHook,
   channel: string,
@@ -133,6 +147,11 @@ function shouldRunDeploy(
   return true
 }
 
+/**
+ * Merge root git config with a per-project overlay (`extraPaths` concatenated).
+ *
+ * @internal
+ */
 function mergeGit(
   base: ReleaseConfig["git"],
   overlay?: Partial<ReleaseConfig["git"]>,
@@ -147,6 +166,7 @@ function mergeGit(
   }
 }
 
+/** Merge root buildInfo with an optional per-project overlay. @internal */
 function mergeBuildInfo(
   base: BuildInfoConfig,
   overlay?: Partial<BuildInfoConfig>,
@@ -158,6 +178,7 @@ function mergeBuildInfo(
   }
 }
 
+/** Merge root versionGate with an optional per-project overlay. @internal */
 function mergeVersionGate(
   base: VersionGateConfig,
   overlay?: Partial<VersionGateConfig>,
@@ -168,12 +189,14 @@ function mergeVersionGate(
   }
 }
 
+/** Absolute project root from workspace root + relative or absolute `cwd`. @internal */
 function resolveProjectRoot(workspaceRoot: string, projectCwd: string): string {
   return path.isAbsolute(projectCwd)
     ? projectCwd
     : path.join(workspaceRoot, projectCwd)
 }
 
+/** Per-project execution plan built from root config + optional `projects[]`. @internal */
 type ProjectRunPlan = {
   id: string
   root: string
@@ -204,6 +227,11 @@ export function collectRollbackPaths(plan: ProjectRunPlan): string[] {
   return [...new Set([...stampPaths, ...extraPaths, ...buildInfoPath])]
 }
 
+/**
+ * Expand root config (and optional `projects[]`) into per-project run plans.
+ *
+ * @internal
+ */
 function buildPlans(
   config: ReleaseConfig,
   workspaceRoot: string,
@@ -241,6 +269,10 @@ function buildPlans(
   }))
 }
 
+/**
+ * Throw when the current git branch is not allowed for `channel`
+ * (see `channels` in config).
+ */
 export function assertChannelBranch(
   config: ReleaseConfig,
   channel: string,
@@ -254,6 +286,12 @@ export function assertChannelBranch(
 
 }
 
+/**
+ * Project whose package.json / build-info drive platform version resolution
+ * (first plan in multi-project workspaces).
+ *
+ * @internal
+ */
 function versionSourcePlan(
   options: PipelineOptions,
   plans: ProjectRunPlan[],
@@ -340,11 +378,27 @@ export function resolveReleaseVersion(
   return resolveVersionResolution(options, plans).version
 }
 
+/** First 7 chars of HEAD, or empty when git is unavailable. @internal */
 function shortGitSha(cwd: string): string {
   const head = getGitHead(cwd)
   return head ? head.slice(0, 7) : ""
 }
 
+/**
+ * Write (or dry-run) `build-info.json` for one project plan.
+ *
+ * Computes the next build document via {@link nextBuildInfo}, optionally
+ * bumping the integer `build` counter, and stamps `gitSha` from HEAD.
+ * No-op when `plan.buildInfo.enabled` is false.
+ *
+ * @param plan - Per-project plan from {@link buildPlans}
+ * @param version - Platform version to record
+ * @param contentHash - versionGate hash (or empty to recompute / reuse)
+ * @param incrementBuild - When true, advance `build` (release or deploy-only)
+ * @param dryRun - Log the would-be document without writing
+ * @returns Next document, or null when build-info is disabled
+ * @internal
+ */
 function stampBuildInfoForPlan(
   plan: ProjectRunPlan,
   version: string,
@@ -383,6 +437,12 @@ function stampBuildInfoForPlan(
   return next
 }
 
+/**
+ * Best-effort undo after a mid-pipeline failure: reverse git per completed
+ * project, then restore file snapshots. Never uses `reset --hard`.
+ *
+ * @internal
+ */
 function rollbackCompletedProjects(
   completed: CompletedProjectGit[],
   snapshots: FileSnapshot[],

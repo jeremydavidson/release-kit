@@ -21,6 +21,9 @@ export type GitReleaseState = {
   tagPushed: boolean
 }
 
+/**
+ * Create a fresh {@link GitReleaseState} for tracking commit/tag/push side effects.
+ */
 export function createGitReleaseState(
   branch: string,
   version: string,
@@ -37,6 +40,14 @@ export function createGitReleaseState(
   }
 }
 
+/**
+ * Run a git subprocess in `cwd`.
+ *
+ * With `inherit`, streams stdio to the parent (for user-visible commands).
+ * Otherwise captures stdout as a UTF-8 string for parsing.
+ *
+ * @internal
+ */
 function runGit(
   args: string[],
   cwd: string,
@@ -69,6 +80,9 @@ export function getCurrentBranch(cwd: string): string | null {
   }
 }
 
+/**
+ * Require a non-detached branch name, or throw (releases refuse detached HEAD).
+ */
 export function requireCurrentBranch(cwd: string): string {
   const branch = getCurrentBranch(cwd)
   if (!branch) {
@@ -79,6 +93,7 @@ export function requireCurrentBranch(cwd: string): string {
   return branch
 }
 
+/** Resolve `HEAD` to a full commit SHA, or null if unavailable. */
 export function getGitHead(cwd: string): string | null {
   try {
     return runGit(["rev-parse", "HEAD"], cwd).trim() || null
@@ -87,6 +102,10 @@ export function getGitHead(cwd: string): string | null {
   }
 }
 
+/**
+ * True when `git status --porcelain` is non-empty (uncommitted changes).
+ * Full releases refuse dirty trees unless `--allow-dirty` / `--skip-git`.
+ */
 export function isWorkingTreeDirty(cwd: string): boolean {
   try {
     return runGit(["status", "--porcelain"], cwd).trim() !== ""
@@ -95,6 +114,7 @@ export function isWorkingTreeDirty(cwd: string): boolean {
   }
 }
 
+/** Replace `{version}` placeholders in commit/tag templates. */
 export function resolveTemplate(
   template: string,
   version: string,
@@ -102,11 +122,15 @@ export function resolveTemplate(
   return template.replaceAll("{version}", version)
 }
 
+/** `git add --` the given paths (no-op when empty). */
 export function stageFiles(paths: string[], cwd: string): void {
   if (paths.length === 0) return
   runGit(["add", "--", ...paths], cwd, { inherit: true })
 }
 
+/**
+ * True when any of `paths` has staged or unstaged changes (pathspec status).
+ */
 export function hasStagedOrPathChanges(paths: string[], cwd: string): boolean {
   if (paths.length === 0) return false
   try {
@@ -136,6 +160,7 @@ export function commitRelease(
   state.commitCreated = true
 }
 
+/** True when a local tag with `tagName` already exists. */
 export function tagExists(tagName: string, cwd: string): boolean {
   try {
     return runGit(["tag", "-l", tagName], cwd).trim() !== ""
@@ -144,6 +169,11 @@ export function tagExists(tagName: string, cwd: string): boolean {
   }
 }
 
+/**
+ * True when `tagName` resolves to the same commit as HEAD.
+ *
+ * @internal
+ */
 function tagPointsAtHead(tagName: string, cwd: string): boolean {
   try {
     const tagSha = runGit(["rev-list", "-n", "1", tagName], cwd).trim()
@@ -273,8 +303,12 @@ export function rollbackGitRelease(
   rollbackLocalGit(state, gitHead, cwd)
 }
 
+/**
+ * How deploy readiness was computed: last build-info stamp commit vs last tag.
+ */
 export type ReleaseStatusMode = "build-info" | "commits-since-tag"
 
+/** Deploy / release readiness snapshot for prompts, CLI status, and MCP. */
 export type ReleaseStatus = {
   lastRef: string | null
   /**
@@ -303,6 +337,7 @@ export type ReleaseStatus = {
   projectsNeedingDeploy?: number
 }
 
+/** Options for {@link getReleaseStatus}. */
 export type ReleaseStatusOptions = {
   tagMatch?: string
   commitGreps?: string[]
@@ -351,6 +386,11 @@ export function findLastReleaseRef(
   return null
 }
 
+/**
+ * Commits on HEAD not yet on the upstream tracking branch (`@{u}..HEAD`).
+ *
+ * @internal
+ */
 function countUnpushed(cwd: string): number {
   try {
     const unpushed = Number.parseInt(
@@ -363,6 +403,11 @@ function countUnpushed(cwd: string): number {
   }
 }
 
+/**
+ * Commit count from `fromRef` (exclusive) to HEAD.
+ *
+ * @internal
+ */
 function countCommitsBetween(cwd: string, fromRef: string): number {
   try {
     const count = Number.parseInt(
@@ -547,6 +592,12 @@ export function formatStatusLine(status: ReleaseStatus): string {
   return `need-rel+${status.commitsSince}`
 }
 
+/**
+ * Run a quality-gate, deploy, or verify shell command with inherited stdio.
+ *
+ * Uses `/bin/bash` so config commands can use pipes and redirects.
+ * Merges `env` over `process.env` (e.g. `RELEASE_VERSION`).
+ */
 export function runShellCommand(
   command: string,
   cwd: string,

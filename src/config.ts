@@ -108,6 +108,7 @@ const projectSchema = z.object({
   versionGate: versionGateSchema.partial().optional(),
 })
 
+/** Zod schema for `releasekit.config.json` (and legacy filenames). */
 export const releaseConfigSchema = z.object({
   versionStyle: versionStyleSchema.default({
     padPatch: false,
@@ -151,14 +152,25 @@ export const releaseConfigSchema = z.object({
   packageJsonPath: z.string().default("package.json"),
 })
 
+/** Pre-default input shape accepted by {@link parseReleaseConfig}. */
 export type ReleaseConfigInput = z.input<typeof releaseConfigSchema>
+/** Fully defaulted config after Zod parse. */
 export type ReleaseConfig = z.output<typeof releaseConfigSchema>
+/** One deploy hook (`command` + optional `when`). */
 export type DeployHook = z.output<typeof deployHookSchema>
+/** Per-channel branch / prerelease policy. */
 export type ChannelConfig = z.output<typeof channelSchema>
+/** One entry in `projects[]` (multi-package workspace). */
 export type ProjectConfig = z.output<typeof projectSchema>
+/** `buildInfo` block (path, enabled, incrementOn). */
 export type BuildInfoConfig = z.output<typeof buildInfoSchema>
+/** Content-hash include/ignore paths that gate platform bumps. */
 export type VersionGateConfig = z.output<typeof versionGateSchema>
 
+/**
+ * Filenames searched by {@link findConfigPath}, preferred name first.
+ * Prefer `releasekit.config.json`; hyphenated and legacy `release.config.*` still work.
+ */
 export const CONFIG_FILENAMES = [
   "releasekit.config.json",
   // Alternate hyphenated name
@@ -200,6 +212,7 @@ export function findConfigPath(startDir: string): string | null {
   return null
 }
 
+/** Prefer ESM/CJS `default` export when present. @internal */
 function unwrapDefault(mod: unknown): unknown {
   if (mod && typeof mod === "object" && "default" in mod) {
     return (mod as { default: unknown }).default
@@ -207,6 +220,10 @@ function unwrapDefault(mod: unknown): unknown {
   return mod
 }
 
+/**
+ * Load a config file as JSON, CJS, TS (via jiti), or ESM.
+ * Does not Zod-parse; use {@link parseReleaseConfig} or {@link loadReleaseConfig}.
+ */
 export async function loadConfigFile(configPath: string): Promise<unknown> {
   const ext = path.extname(configPath).toLowerCase()
 
@@ -234,10 +251,15 @@ export async function loadConfigFile(configPath: string): Promise<unknown> {
   return unwrapDefault(mod)
 }
 
+/** Zod-parse unknown JSON into a fully defaulted {@link ReleaseConfig}. */
 export function parseReleaseConfig(input: unknown): ReleaseConfig {
   return releaseConfigSchema.parse(input)
 }
 
+/**
+ * Find and load config from `cwd` (or `explicitPath`), applying schema defaults.
+ * When no file exists, returns a default config with `path: null`.
+ */
 export async function loadReleaseConfig(
   cwd: string,
   explicitPath?: string,
@@ -266,6 +288,9 @@ export async function loadReleaseConfig(
   }
 }
 
+/**
+ * Multi-project list from `projects` (or deprecated `stacks`), else empty.
+ */
 export function resolveProjects(config: ReleaseConfig): ProjectConfig[] {
   const list = config.projects ?? config.stacks
   if (list && list.length > 0) {
@@ -274,10 +299,15 @@ export function resolveProjects(config: ReleaseConfig): ProjectConfig[] {
   return []
 }
 
+/** True when `projects` / `stacks` is non-empty. */
 export function isMultiProject(config: ReleaseConfig): boolean {
   return resolveProjects(config).length > 0
 }
 
+/**
+ * Whether this channel should stamp prerelease (`x.y.z-beta.N`) versions.
+ * Channel `prerelease` wins; otherwise defaults for `dev` / `beta` / `test`.
+ */
 export function channelUsesPrerelease(
   config: ReleaseConfig,
   channelName: string,
@@ -292,6 +322,9 @@ export function channelUsesPrerelease(
   return channelName === "dev" || channelName === "beta" || channelName === "test"
 }
 
+/**
+ * True when `channel.branch` is unset, or `branch` is in the allowed list.
+ */
 export function channelAllowsBranch(
   config: ReleaseConfig,
   channelName: string,
@@ -307,6 +340,9 @@ export function channelAllowsBranch(
   return allowed.includes(branch)
 }
 
+/**
+ * Narrow Zod-inferred stamp config to the {@link StampTarget} discriminated union.
+ */
 export function asStampTargets(
   targets: ReleaseConfig["stamp"],
 ): StampTarget[] {

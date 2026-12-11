@@ -7,6 +7,10 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import path from "node:path"
 
+/**
+ * On-disk `build-info.json` shape: platform version, deploy build counter,
+ * content hash, and the HEAD sha recorded at stamp time.
+ */
 export type BuildInfoDocument = {
   version: string
   build: number
@@ -15,6 +19,7 @@ export type BuildInfoDocument = {
   gitSha: string
 }
 
+/** Default relative path when `buildInfo.path` is omitted. */
 export const DEFAULT_BUILD_INFO_PATH = "build-info.json"
 
 /**

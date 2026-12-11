@@ -12,6 +12,7 @@ import { detectInitHints, type InitHints } from "./init.js"
 /** Detected Node package manager for a project root. */
 export type PackageManager = "npm" | "yarn" | "pnpm" | "bun"
 
+/** Selected `package.json` scripts plus the full sorted name list. */
 export type ProjectScripts = {
   release?: string
   deploy?: string
@@ -21,11 +22,16 @@ export type ProjectScripts = {
   names: string[]
 }
 
+/** Detected workspace layout under the project root. */
 export type MonorepoInfo = {
   kind: "none" | "npm-workspaces" | "pnpm" | "packages-dir"
   packageDirs: string[]
 }
 
+/**
+ * Full introspection payload for CLI init and MCP `inspect_project`.
+ * Extends {@link InitHints} with package manager, scripts, and suggestions.
+ */
 export type ProjectInspection = InitHints & {
   packageManager: PackageManager | null
   scripts: ProjectScripts
@@ -34,6 +40,7 @@ export type ProjectInspection = InitHints & {
   suggestedDeployCommand?: string
 }
 
+/** Read root `package.json`, or null if missing / invalid. @internal */
 function readPackageJson(root: string): {
   scripts?: Record<string, string>
   workspaces?: string[] | { packages?: string[] }
@@ -52,6 +59,9 @@ function readPackageJson(root: string): {
   }
 }
 
+/**
+ * Infer the package manager from lockfiles (`pnpm` / `yarn` / `bun` / `npm`).
+ */
 export function detectPackageManager(root: string): PackageManager | null {
   if (existsSync(path.join(root, "pnpm-lock.yaml"))) {
     return "pnpm"
@@ -68,6 +78,7 @@ export function detectPackageManager(root: string): PackageManager | null {
   return null
 }
 
+/** CLI prefix for running scripts (`yarn`, `pnpm`, `bun run`, or `npm run`). @internal */
 function runPrefix(manager: PackageManager | null): string {
   switch (manager) {
     case "yarn":
@@ -81,6 +92,7 @@ function runPrefix(manager: PackageManager | null): string {
   }
 }
 
+/** Pick common script names from package.json for suggestions. @internal */
 function collectScripts(
   pkg: ReturnType<typeof readPackageJson>,
 ): ProjectScripts {
@@ -96,6 +108,11 @@ function collectScripts(
   }
 }
 
+/**
+ * Immediate child dirs under `relativeDir` that contain a `package.json`.
+ *
+ * @internal
+ */
 function listChildPackageDirs(root: string, relativeDir: string): string[] {
   const absolute = path.join(root, relativeDir)
   if (!existsSync(absolute) || !statSync(absolute).isDirectory()) {
@@ -110,6 +127,9 @@ function listChildPackageDirs(root: string, relativeDir: string): string[] {
     .sort()
 }
 
+/**
+ * Detect pnpm / npm workspaces / a bare `packages/` directory layout.
+ */
 export function detectMonorepo(
   root: string,
   pkg: ReturnType<typeof readPackageJson>,

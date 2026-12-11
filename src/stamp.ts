@@ -32,18 +32,21 @@ export type StampTarget =
       flags?: string
     }
 
+/** Pre-stamp file contents used by rollback ({@link restoreFiles}). */
 export type FileSnapshot = {
   path: string
   content: string | null
   existed: boolean
 }
 
+/** Absolute path for a stamp target under `rootDir`. */
 export function resolveStampPath(rootDir: string, relativePath: string): string {
   return path.isAbsolute(relativePath)
     ? relativePath
     : path.join(rootDir, relativePath)
 }
 
+/** Capture file contents before stamping so failures can restore them. */
 export function snapshotFiles(paths: string[]): FileSnapshot[] {
   return paths.map((filePath) => {
     const existed = fs.existsSync(filePath)
@@ -55,6 +58,10 @@ export function snapshotFiles(paths: string[]): FileSnapshot[] {
   })
 }
 
+/**
+ * Restore files from snapshots (rewrite prior content or delete if new).
+ * Used when quality gate / deploy fails and rollback is enabled.
+ */
 export function restoreFiles(snapshots: FileSnapshot[]): void {
   for (const snapshot of snapshots) {
     if (snapshot.existed) {
@@ -67,6 +74,7 @@ export function restoreFiles(snapshots: FileSnapshot[]): void {
   }
 }
 
+/** Absolute paths of every configured stamp target. */
 export function collectStampPaths(
   targets: StampTarget[],
   rootDir: string,
@@ -74,6 +82,7 @@ export function collectStampPaths(
   return targets.map((target) => resolveStampPath(rootDir, target.path))
 }
 
+/** Set `package.json` `version` field. @internal */
 function writePackageJsonVersion(filePath: string, version: string): void {
   const raw = fs.readFileSync(filePath, "utf8")
   const pkg = JSON.parse(raw) as Record<string, unknown>
@@ -81,6 +90,11 @@ function writePackageJsonVersion(filePath: string, version: string): void {
   fs.writeFileSync(filePath, `${JSON.stringify(pkg, null, 2)}\n`)
 }
 
+/**
+ * Create or update `export const <exportName> = "…"`.
+ *
+ * @internal
+ */
 function writeTsConstVersion(
   filePath: string,
   version: string,
@@ -112,6 +126,7 @@ function writeTsConstVersion(
   fs.writeFileSync(filePath, next)
 }
 
+/** Write/merge a JSON file key (default `version`). @internal */
 function writeVersionJson(
   filePath: string,
   version: string,
@@ -143,6 +158,11 @@ type ExpoAppJson = {
   [key: string]: unknown
 }
 
+/**
+ * RegExp replace in a text file; `{version}` in the replacement is substituted.
+ *
+ * @internal
+ */
 function writeTextReplace(
   filePath: string,
   version: string,
@@ -178,6 +198,11 @@ function writeTextReplace(
   fs.writeFileSync(filePath, next)
 }
 
+/**
+ * Set `expo.version`, optionally bumping iOS buildNumber / Android versionCode.
+ *
+ * @internal
+ */
 function writeExpoAppJson(
   filePath: string,
   version: string,
@@ -207,6 +232,7 @@ function writeExpoAppJson(
   fs.writeFileSync(filePath, `${JSON.stringify(appJson, null, 2)}\n`)
 }
 
+/** Apply one stamp target for `version` under `rootDir`. */
 export function stampTarget(
   target: StampTarget,
   version: string,
@@ -243,6 +269,7 @@ export function stampTarget(
   }
 }
 
+/** Apply every stamp target in order. */
 export function stampAll(
   targets: StampTarget[],
   version: string,
@@ -253,6 +280,7 @@ export function stampAll(
   }
 }
 
+/** Read `version` from package.json (throws if missing). */
 export function readPackageVersion(
   rootDir: string,
   packageJsonRelative = "package.json",

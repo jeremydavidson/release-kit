@@ -58,6 +58,11 @@ export function matchGlob(pattern: string, value: string): boolean {
   return new RegExp(`^${regexSource}$`).test(normalizedValue)
 }
 
+/**
+ * True when a path should be skipped (default dir names, `*.map`, or ignore globs).
+ *
+ * @internal
+ */
 function shouldIgnore(
   relativePosix: string,
   baseName: string,
@@ -77,6 +82,11 @@ function shouldIgnore(
   return false
 }
 
+/**
+ * Recursively collect relative posix file paths under `relativeEntry`.
+ *
+ * @internal
+ */
 function collectFiles(
   rootDir: string,
   relativeEntry: string,

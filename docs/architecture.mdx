@@ -22,7 +22,9 @@ file changes, and `git.ts` owns repository operations. `pipeline.ts` composes
 these modules. The CLI adapts command-line options to the library API.
 
 See the repository's [architecture notes](https://github.com/jeremydavidson/release-kit/blob/main/ARCHITECTURE.md)
-for module boundaries and rollback details.
+for module boundaries and rollback details. For signature-level detail, open the
+generated [TypeDoc API reference](https://jeremydavidson.github.io/release-kit/)
+(published from the `docs` branch on each `main` push).
 
 Hand-written Mintlify pages live under `docs/*.mdx` on `main`. Generated
 TypeDoc HTML (`docs/api/`) is produced by `yarn docs:api` in CI and locally,

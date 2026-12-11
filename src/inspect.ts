@@ -1,8 +1,15 @@
+/**
+ * Project introspection for CLI init and the MCP `inspect_project` tool.
+ *
+ * @module
+ */
+
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
 import path from "node:path"
 
 import { detectInitHints, type InitHints } from "./init.js"
 
+/** Detected Node package manager for a project root. */
 export type PackageManager = "npm" | "yarn" | "pnpm" | "bun"
 
 export type ProjectScripts = {

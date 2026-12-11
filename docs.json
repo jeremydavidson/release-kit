@@ -13,6 +13,18 @@
     "href": "/"
   },
   "favicon": "/images/logo.svg",
+  "navbar": {
+    "links": [
+      {
+        "label": "TypeDoc API",
+        "href": "https://jeremydavidson.github.io/release-kit/"
+      },
+      {
+        "label": "GitHub",
+        "href": "https://github.com/jeremydavidson/release-kit"
+      }
+    ]
+  },
   "navigation": {
     "groups": [
       {

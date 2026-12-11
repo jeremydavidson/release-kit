@@ -1,3 +1,9 @@
+/**
+ * Commander CLI entry for `release-kit` (`release`, `sync`, `build`, `status`, `init`, `mcp`).
+ *
+ * @module
+ */
+
 import * as p from "@clack/prompts"
 import { Command } from "commander"
 import pc from "picocolors"

@@ -24,3 +24,18 @@ artifacts.
 
 Changes to the CLI, configuration schema, stamping behavior, or git operations
 must update the relevant documentation and tests.
+
+## API documentation
+
+TypeDoc covers every export under `src/`. After changing public APIs:
+
+```bash
+yarn docs:api
+```
+
+Confirm `api-site/index.html` builds. Merges to `main` trigger
+[`.github/workflows/docs.yml`](./.github/workflows/docs.yml), which publishes
+the site to the `docs` branch (GitHub Pages:
+[API reference](https://jeremydavidson.github.io/release-kit/)).
+
+Add or update JSDoc on new exports so the generated pages stay useful.

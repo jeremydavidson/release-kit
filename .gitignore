@@ -1,6 +1,7 @@
 node_modules/
 dist/
 coverage/
+api-site/
 docs/api/
 fixtures/
 *.log

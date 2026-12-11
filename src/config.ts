@@ -1,3 +1,9 @@
+/**
+ * Configuration discovery, Zod schema, and project resolution.
+ *
+ * @module
+ */
+
 import { existsSync } from "node:fs"
 import { pathToFileURL } from "node:url"
 import path from "node:path"

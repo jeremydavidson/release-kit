@@ -3,6 +3,8 @@
  *
  * Walks configured include paths, skips default + custom ignore globs, and
  * hashes sorted (posix path + file bytes) into `sha256:<hex>`.
+ *
+ * @module
  */
 
 import { createHash } from "node:crypto"

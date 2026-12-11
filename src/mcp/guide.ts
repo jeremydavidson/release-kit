@@ -1,3 +1,10 @@
+/**
+ * LLM-facing init checklist text and stage guidance for the MCP `init_guide` tool.
+ *
+ * @module
+ */
+
+/** Ordered onboarding stages returned by {@link getInitGuide}. */
 export const INIT_GUIDE_STAGES = [
   "choose_root",
   "stamps",
@@ -6,6 +13,7 @@ export const INIT_GUIDE_STAGES = [
   "next_steps",
 ] as const
 
+/** One stage in the MCP init guide. */
 export type InitGuideStage = (typeof INIT_GUIDE_STAGES)[number]
 
 const GUIDE: Record<InitGuideStage, { ask: string; nextTools: string[] }> = {

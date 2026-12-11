@@ -1,5 +1,7 @@
 /**
  * Read / write `build-info.json` for platform version + deploy build counters.
+ *
+ * @module
  */
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"

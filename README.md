@@ -12,6 +12,7 @@ consumer repositories ship `releasekit.config.json` plus thin wrappers, not a
 runtime dependency.
 
 [Documentation](./docs/index.mdx) ·
+[API reference](https://jeremydavidson.github.io/release-kit/) ·
 [npm](https://www.npmjs.com/package/@crossingcontour/release-kit) ·
 [Architecture](./ARCHITECTURE.md)
 
@@ -284,7 +285,10 @@ Out of scope for v1: environment-file management and organization-specific works
 
 ## Library API
 
-The package still exports a TypeScript API for advanced tooling. Prefer the CLI for product repos.
+The package exports a TypeScript API for advanced tooling. Prefer the CLI or MCP
+for product repos. Full generated docs for every module export:
+
+**[TypeDoc API reference](https://jeremydavidson.github.io/release-kit/)** (from the `docs` branch)
 
 ```ts
 import {
@@ -293,8 +297,12 @@ import {
   runPipeline,
   stampAll,
   getReleaseStatus,
+  inspectProject,
 } from "@crossingcontour/release-kit"
 ```
+
+Regenerate locally with `yarn docs:api` (output in `api-site/`). CI publishes
+that site to the `docs` branch on every push to `main`.
 
 ## Develop
 
@@ -303,11 +311,13 @@ cd release-kit
 yarn
 yarn test
 yarn build
+yarn docs:api
 ```
 
 `prepublishOnly` runs `yarn build`. Published `files`: `dist`, `shell`, the
-example config, and the thin-wrapper / zsh prompt snippets. Mintlify guides and
-generated TypeDoc HTML stay in git / CI for the docs site, not the npm tarball.
+example config, and the thin-wrapper / zsh prompt snippets. Mintlify guides live
+on `main`; generated TypeDoc HTML is published to the `docs` branch / GitHub
+Pages, not the npm tarball.
 
 ## License
 

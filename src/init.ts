@@ -1,3 +1,9 @@
+/**
+ * Interactive and non-interactive `release-kit init` helpers.
+ *
+ * @module
+ */
+
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import path from "node:path"
 
@@ -9,6 +15,7 @@ import {
 } from "./config.js"
 import type { StampTarget } from "./stamp.js"
 
+/** Preferred on-disk config filename written by init. */
 export const INIT_CONFIG_FILENAME = "releasekit.config.json"
 
 const VERSION_JSON_CANDIDATES = [

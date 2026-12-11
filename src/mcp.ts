@@ -1,6 +1,9 @@
 /**
- * stdio MCP entry. Do not write to stdout except JSON-RPC (use stderr for logs).
+ * stdio MCP entry (`release-kit-mcp` / `release-kit mcp`).
+ * Do not write to stdout except JSON-RPC (use stderr for logs).
  * Shebang is injected by the tsup banner.
+ *
+ * @module
  */
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 

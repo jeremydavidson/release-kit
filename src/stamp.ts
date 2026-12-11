@@ -1,6 +1,13 @@
+/**
+ * Version file stamping, snapshots, and restore helpers.
+ *
+ * @module
+ */
+
 import fs from "node:fs"
 import path from "node:path"
 
+/** Discriminated stamp target configured in `releasekit.config.json`. */
 export type StampTarget =
   | { type: "packageJson"; path: string }
   | { type: "tsConst"; path: string; exportName?: string }

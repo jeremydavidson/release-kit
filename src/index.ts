@@ -1,3 +1,13 @@
+/**
+ * Public library surface for `@crossingcontour/release-kit`.
+ *
+ * Prefer the CLI (`release-kit`) or MCP (`release-kit-mcp`) for product repos.
+ * Import these exports when embedding release-kit in custom tooling.
+ *
+ * @module
+ * @packageDocumentation
+ */
+
 export {
   STABLE_BRANCHES,
   computeNextVersion,

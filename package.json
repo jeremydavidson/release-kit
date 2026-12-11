@@ -28,7 +28,7 @@
     "releasekit.config.example.json"
   ],
   "author": "Jeremy Davidson",
-  "homepage": "https://github.com/jeremydavidson/release-kit#readme",
+  "homepage": "https://jeremydavidson.github.io/release-kit/",
   "bugs": {
     "url": "https://github.com/jeremydavidson/release-kit/issues"
   },
@@ -43,6 +43,7 @@
   "scripts": {
     "build": "tsup",
     "docs:api": "typedoc",
+    "docs:api:watch": "typedoc --watch",
     "dev": "tsx src/cli.ts",
     "lint": "yarn typecheck",
     "release": "release-kit release",

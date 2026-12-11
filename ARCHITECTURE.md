@@ -49,3 +49,7 @@ effort because a remote may become unavailable after a partial push.
 
 The public library exports these modules through `src/index.ts`. The CLI is a
 thin adapter and is published as the `release-kit` executable.
+
+Generated TypeDoc for every export in `src/` is published to the `docs` branch
+and served at [jeremydavidson.github.io/release-kit](https://jeremydavidson.github.io/release-kit/).
+Run `yarn docs:api` locally to regenerate into `api-site/`.

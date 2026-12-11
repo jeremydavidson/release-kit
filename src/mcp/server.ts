@@ -1,3 +1,9 @@
+/**
+ * Local stdio MCP server factory and tool/resource registration.
+ *
+ * @module
+ */
+
 import { createRequire } from "node:module"
 import { readFileSync } from "node:fs"
 import path from "node:path"

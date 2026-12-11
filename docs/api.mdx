@@ -1,18 +1,56 @@
 ---
 title: "API reference"
-description: "Generated TypeScript API reference for release-kit."
-keywords: ["TypeScript", "API", "library"]
+description: "Generated TypeScript API reference for every module, function, type, and constant in src/."
+keywords: ["TypeScript", "API", "TypeDoc", "library", "reference"]
+tag: "NEW"
 ---
 
-The package exports the semver, configuration, stamping, build-info, pipeline,
-and git primitives used by the CLI.
+The public library and MCP surfaces are documented with TypeDoc from `src/`.
+Every exported function, type, interface, constant, and module is included.
 
-Generate the current API reference locally:
+## Browse the generated site
+
+The CI **Docs** workflow regenerates TypeDoc on every push to `main` and
+publishes it to the [`docs`](https://github.com/jeremydavidson/release-kit/tree/docs)
+branch, served as GitHub Pages:
+
+**[Open the API reference](https://jeremydavidson.github.io/release-kit/)**
+
+Use that site when you need signature-level detail for `runPipeline`,
+`parseReleaseConfig`, MCP handlers, init helpers, and the rest of the package.
+
+## Generate locally
 
 ```bash
 yarn docs:api
+# optional watch mode while editing JSDoc:
+yarn docs:api:watch
 ```
 
-The generated TypeDoc HTML lands in `docs/api/` (gitignored). CI regenerates it
-before Mintlify validation. Keep hand-written guides in `docs/*.mdx` on `main`
-for Mintlify; do not commit or npm-publish the generated HTML.
+Output lands in `api-site/` (gitignored). Open `api-site/index.html` in a
+browser. CI asserts the site builds on every Node matrix job.
+
+## What is documented
+
+TypeDoc uses `entryPointStrategy: "expand"` over `src/`, so modules such as
+`config`, `pipeline`, `git`, `init`, `inspect`, and `mcp/*` each appear with
+their exports. Prefer importing the stable surface from
+`@crossingcontour/release-kit` (see [`src/index.ts`](https://github.com/jeremydavidson/release-kit/blob/main/src/index.ts)).
+
+<Note>
+  Hand-written Mintlify guides live on `main`. The generated API HTML is not
+  committed to `main` and is not published in the npm tarball.
+</Note>
+
+## Library import example
+
+```ts
+import {
+  computeNextVersion,
+  parseReleaseConfig,
+  runPipeline,
+  stampAll,
+  getReleaseStatus,
+  inspectProject,
+} from "@crossingcontour/release-kit"
+```

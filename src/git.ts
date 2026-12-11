@@ -1,9 +1,16 @@
+/**
+ * Git branch, commit, tag, push, rollback, and release-status operations.
+ *
+ * @module
+ */
+
 import { execFileSync, execSync } from "node:child_process"
 import path from "node:path"
 
 import { readBuildInfo, resolveBuildInfoPath } from "./build-info.js"
 import { hashContentPaths } from "./content-hash.js"
 
+/** Mutable bookkeeping for a release's local and remote git side effects. */
 export type GitReleaseState = {
   branch: string
   version: string

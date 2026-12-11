@@ -1,7 +1,16 @@
+/**
+ * Semver parsing, formatting, and bump helpers used by the release pipeline.
+ *
+ * @module
+ */
+
+/** Supported CLI / pipeline bump kinds. */
 export type ReleaseBump = "patch" | "minor" | "major"
 
+/** Branch names treated as stable (prod) release channels. */
 export const STABLE_BRANCHES = new Set(["main", "master"])
 
+/** Parsed `x.y.z` or `x.y.z-beta.N` version components. */
 export interface ParsedVersion {
   major: number
   minor: number
@@ -9,6 +18,7 @@ export interface ParsedVersion {
   beta: number | null
 }
 
+/** Options for {@link formatVersion}. */
 export interface FormatVersionOptions {
   /** When true, pad the patch with zeroes to three digits. Default false. */
   padPatch?: boolean
@@ -16,6 +26,7 @@ export interface FormatVersionOptions {
 
 const VERSION_RE = /^(\d+)\.(\d+)\.(\d+)(?:-beta\.(\d+))?$/
 
+/** Parse a release-kit version string into numeric components. */
 export function parseVersion(version: string): ParsedVersion {
   const match = version.trim().match(VERSION_RE)
   if (!match) {

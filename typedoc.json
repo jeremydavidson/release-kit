@@ -1,12 +1,45 @@
 {
-  "entryPoints": [
-    "src/index.ts"
-  ],
-  "entryPointStrategy": "resolve",
-  "out": "docs/api",
+  "$schema": "https://typedoc.org/schema.json",
+  "entryPoints": ["src"],
+  "entryPointStrategy": "expand",
+  "out": "api-site",
   "readme": "none",
+  "name": "release-kit API",
+  "includeVersion": true,
   "excludePrivate": true,
   "excludeInternal": true,
-  "plugin": [],
-  "name": "release-kit API"
+  "excludeExternals": true,
+  "exclude": [
+    "**/*.test.ts",
+    "**/node_modules/**"
+  ],
+  "categorizeByGroup": true,
+  "searchInComments": true,
+  "navigation": {
+    "includeCategories": true,
+    "includeGroups": true
+  },
+  "sort": ["source-order"],
+  "kindSortOrder": [
+    "Project",
+    "Module",
+    "Namespace",
+    "Enum",
+    "EnumMember",
+    "Class",
+    "Interface",
+    "TypeAlias",
+    "Constructor",
+    "Property",
+    "Variable",
+    "Function",
+    "Accessor",
+    "Method"
+  ],
+  "validation": {
+    "notExported": false,
+    "invalidLink": true,
+    "notDocumented": false
+  },
+  "treatWarningsAsErrors": false
 }

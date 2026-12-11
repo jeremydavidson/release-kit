@@ -1,3 +1,9 @@
+/**
+ * MCP tool handlers for inspect, suggest, validate, write, status, and guide.
+ *
+ * @module
+ */
+
 import { existsSync, readFileSync } from "node:fs"
 import path from "node:path"
 

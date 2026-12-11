@@ -26,5 +26,7 @@ jobs:
       - run: yarn test:coverage
       - run: yarn test:cli
       - run: yarn docs:api
+      - name: Assert API site was generated
+        run: test -f api-site/index.html
       - if: matrix.node-version != 18
         run: npx --yes mintlify@latest validate

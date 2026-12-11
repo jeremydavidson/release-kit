@@ -1,3 +1,9 @@
+/**
+ * End-to-end release pipeline: version resolve, stamp, gates, deploy, git.
+ *
+ * @module
+ */
+
 import path from "node:path"
 
 import {

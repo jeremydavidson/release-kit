@@ -32,11 +32,11 @@ import {
 import {
   buildDefaultInitAnswers,
   buildInitConfig,
-  detectInitHints,
   writeReleasekitConfig,
   type InitAnswers,
   type InitDeployChoice,
 } from "./init.js"
+import { inspectProject, type ProjectInspection } from "./inspect.js"
 import { runPipeline } from "./pipeline.js"
 import {
   isStableReleaseBranch,
@@ -433,17 +433,32 @@ function cancelIfNeeded(value: unknown): asserts value is NonNullable<typeof val
   }
 }
 
+function answersFromInspection(inspection: ProjectInspection): InitAnswers {
+  const base = buildDefaultInitAnswers(inspection)
+  return {
+    ...base,
+    qualityGate: inspection.suggestedQualityGate,
+    deploy: inspection.suggestedDeployCommand
+      ? {
+          kind: "custom",
+          id: "deploy",
+          command: inspection.suggestedDeployCommand,
+        }
+      : { kind: "none" },
+  }
+}
+
 async function promptInitAnswers(
-  hints: ReturnType<typeof detectInitHints>,
+  inspection: ProjectInspection,
   yes: boolean,
 ): Promise<InitAnswers> {
   if (yes) {
-    return buildDefaultInitAnswers(hints)
+    return answersFromInspection(inspection)
   }
 
   const stampOptions =
-    hints.stampOptions.length > 0
-      ? hints.stampOptions
+    inspection.stampOptions.length > 0
+      ? inspection.stampOptions
       : [
           {
             id: "packageJson:package.json",
@@ -485,15 +500,15 @@ async function promptInitAnswers(
   })
   cancelIfNeeded(enableBuildInfo)
 
-  let versionGatePaths = hints.versionGatePaths
-  if (enableBuildInfo && hints.versionGatePaths.length > 1) {
+  let versionGatePaths = inspection.versionGatePaths
+  if (enableBuildInfo && inspection.versionGatePaths.length > 1) {
     const gateValues = await p.multiselect({
       message: "Which paths should gate platform semver bumps?",
-      options: hints.versionGatePaths.map((dir) => ({
+      options: inspection.versionGatePaths.map((dir) => ({
         value: dir,
         label: dir,
       })),
-      initialValues: hints.versionGatePaths,
+      initialValues: inspection.versionGatePaths,
       required: true,
     })
     cancelIfNeeded(gateValues)
@@ -510,7 +525,7 @@ async function promptInitAnswers(
       },
       { value: "custom", label: "Custom command" },
     ],
-    initialValue: "none",
+    initialValue: inspection.suggestedDeployCommand ? "custom" : "none",
   })
   cancelIfNeeded(deployKind)
 
@@ -526,7 +541,8 @@ async function promptInitAnswers(
     cancelIfNeeded(id)
     const command = await p.text({
       message: "Deploy command",
-      placeholder: "yarn deploy",
+      placeholder: inspection.suggestedDeployCommand ?? "yarn deploy",
+      defaultValue: inspection.suggestedDeployCommand ?? undefined,
       validate: (value) =>
         value.trim().length > 0 ? undefined : "Command is required",
     })
@@ -546,12 +562,13 @@ async function promptInitAnswers(
 
   const qualityGate = await p.text({
     message: "Optional quality gate command (empty = skip)",
-    placeholder: "yarn test",
+    placeholder: inspection.suggestedQualityGate ?? "yarn test",
+    defaultValue: inspection.suggestedQualityGate ?? undefined,
   })
   cancelIfNeeded(qualityGate)
 
   return {
-    root: hints.root,
+    root: inspection.root,
     stamps,
     padPatch: Boolean(padPatch),
     enableBuildInfo: Boolean(enableBuildInfo),
@@ -586,17 +603,30 @@ async function cmdInit(opts: {
     root = path.resolve(String(folder).trim() || root)
   }
 
-  const hints = detectInitHints(root)
-  console.log(pc.dim(`Scanning ${hints.root}`))
+  const inspection = inspectProject(root)
+  console.log(pc.dim(`Scanning ${inspection.root}`))
+  if (inspection.packageManager) {
+    console.log(pc.dim(`Package manager: ${inspection.packageManager}`))
+  }
+  if (inspection.monorepo.kind !== "none") {
+    console.log(
+      pc.dim(
+        `Monorepo: ${inspection.monorepo.kind}` +
+          (inspection.monorepo.packageDirs.length > 0
+            ? ` (${inspection.monorepo.packageDirs.join(", ")})`
+            : ""),
+      ),
+    )
+  }
 
-  if (hints.existingConfigPath && !opts.force) {
+  if (inspection.existingConfigPath && !opts.force) {
     if (opts.yes) {
       throw new Error(
-        `Config already exists at ${hints.existingConfigPath}. Re-run with --force to overwrite.`,
+        `Config already exists at ${inspection.existingConfigPath}. Re-run with --force to overwrite.`,
       )
     }
     const overwrite = await p.confirm({
-      message: `Overwrite existing ${path.basename(hints.existingConfigPath)}?`,
+      message: `Overwrite existing ${path.basename(inspection.existingConfigPath)}?`,
       initialValue: false,
     })
     cancelIfNeeded(overwrite)
@@ -606,10 +636,10 @@ async function cmdInit(opts: {
     }
   }
 
-  const answers = await promptInitAnswers(hints, Boolean(opts.yes))
+  const answers = await promptInitAnswers(inspection, Boolean(opts.yes))
   const config = buildInitConfig(answers)
-  const result = writeReleasekitConfig(hints.root, config, {
-    force: Boolean(opts.force) || Boolean(hints.existingConfigPath),
+  const result = writeReleasekitConfig(inspection.root, config, {
+    force: Boolean(opts.force) || Boolean(inspection.existingConfigPath),
     dryRun: Boolean(opts.dryRun),
   })
 

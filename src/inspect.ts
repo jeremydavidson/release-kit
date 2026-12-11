@@ -126,12 +126,9 @@ export function detectMonorepo(
     ? workspaces
     : workspaces?.packages ?? []
   if (patterns.length > 0) {
-    const packageDirs = patterns.includes("packages/*")
-      ? listChildPackageDirs(root, "packages")
-      : listChildPackageDirs(root, "packages")
     return {
       kind: "npm-workspaces",
-      packageDirs,
+      packageDirs: listChildPackageDirs(root, "packages"),
     }
   }
 

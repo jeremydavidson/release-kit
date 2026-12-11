@@ -10,6 +10,7 @@ import {
   detectInitHints,
   writeReleasekitConfig,
 } from "../src/init.js"
+import { inspectProject } from "../src/inspect.js"
 
 let tempDir: string | undefined
 
@@ -103,6 +104,39 @@ describe("buildInitConfig", () => {
     ])
     expect(config.qualityGate).toBe("yarn test")
     expect(() => parseReleaseConfig(config)).not.toThrow()
+  })
+})
+
+describe("init defaults from inspection", () => {
+  it("seeds quality gate and deploy from package scripts", () => {
+    const root = makeRoot()
+    fs.writeFileSync(
+      path.join(root, "package.json"),
+      JSON.stringify({
+        name: "demo",
+        version: "1.0.0",
+        scripts: { test: "vitest", deploy: "echo deploy" },
+      }),
+    )
+    fs.writeFileSync(path.join(root, "yarn.lock"), "")
+    const inspection = inspectProject(root)
+    expect(inspection.suggestedQualityGate).toBe("yarn test")
+    expect(inspection.suggestedDeployCommand).toBe("yarn deploy")
+
+    const answers = {
+      ...buildDefaultInitAnswers(inspection),
+      qualityGate: inspection.suggestedQualityGate,
+      deploy: {
+        kind: "custom" as const,
+        id: "deploy",
+        command: inspection.suggestedDeployCommand!,
+      },
+    }
+    const config = buildInitConfig(answers)
+    expect(config.qualityGate).toBe("yarn test")
+    expect(config.deploy).toEqual([
+      { id: "deploy", command: "yarn deploy" },
+    ])
   })
 })
 

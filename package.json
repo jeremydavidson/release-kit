@@ -1,58 +1,36 @@
 {
-  "name": "@crossingcontour/release-kit",
-  "version": "1.1.7",
-  "description": "Config-driven local releases with version stamping, deploy hooks, and safe git operations",
-  "type": "module",
-  "bin": {
-    "release-kit": "dist/cli.js",
-    "releasekit": "dist/cli.js",
-    "release-kit-mcp": "dist/mcp.js"
-  },
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
-    },
-    "./mcp": {
-      "types": "./dist/mcp.d.ts",
-      "import": "./dist/mcp.js"
-    }
-  },
-  "files": [
-    "dist",
-    "shell",
-    "docs/thin-wrapper.example.ts",
-    "docs/zshrc-snippet.zsh",
-    "releasekit.config.example.json"
-  ],
   "author": "Jeremy Davidson",
-  "homepage": "https://jeremydavidson.github.io/release-kit/",
-  "bugs": {
-    "url": "https://github.com/jeremydavidson/release-kit/issues"
-  },
-  "publishConfig": {
-    "access": "public",
-    "registry": "https://registry.npmjs.org/"
-  },
+  "version": "1.1.7",
+  "license": "MIT",
+  "main": "./dist/index.js",
+  "name": "@crossingcontour/release-kit",
+  "packageManager": "yarn@1.22.22",
+  "type": "module",
+  "types": "./dist/index.d.ts",
   "engines": {
     "node": ">=18"
   },
-  "packageManager": "yarn@1.22.22",
   "scripts": {
     "build": "tsup",
+    "dev": "tsx src/cli.ts",
     "docs:api": "typedoc",
     "docs:api:watch": "typedoc --watch",
-    "dev": "tsx src/cli.ts",
     "lint": "yarn typecheck",
+    "prepublishOnly": "yarn build",
     "release": "release-kit release",
     "release:status": "release-kit status",
-    "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:coverage": "vitest run --coverage",
     "test:cli": "node dist/cli.js --help",
-    "prepublishOnly": "yarn build"
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "tsc --noEmit"
+  },
+  "bin": {
+    "release-kit": "dist/cli.js",
+    "release-kit-mcp": "dist/mcp.js",
+    "releasekit": "dist/cli.js"
+  },
+  "bugs": {
+    "url": "https://github.com/jeremydavidson/release-kit/issues"
   },
   "dependencies": {
     "@clack/prompts": "^0.10.1",
@@ -62,6 +40,7 @@
     "picocolors": "^1.1.1",
     "zod": "^4.6.6"
   },
+  "description": "Config-driven local releases with version stamping, deploy hooks, and safe git operations",
   "devDependencies": {
     "@types/node": "^26.6.6",
     "@vitest/coverage-v8": "^3.1.2",
@@ -71,6 +50,24 @@
     "typescript": "^5.8.3",
     "vitest": "^3.1.2"
   },
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    },
+    "./mcp": {
+      "import": "./dist/mcp.js",
+      "types": "./dist/mcp.d.ts"
+    }
+  },
+  "files": [
+    "dist",
+    "shell",
+    "docs/thin-wrapper.example.ts",
+    "docs/zshrc-snippet.zsh",
+    "releasekit.config.example.json"
+  ],
+  "homepage": "https://jeremydavidson.github.io/release-kit/",
   "keywords": [
     "release",
     "semver",
@@ -80,7 +77,10 @@
     "git-tag",
     "mcp"
   ],
-  "license": "MIT",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/jeremydavidson/release-kit.git"

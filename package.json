@@ -1,6 +1,6 @@
 {
   "author": "Jeremy Davidson",
-  "version": "1.1.7",
+  "version": "1.1.8",
   "license": "MIT",
   "main": "./dist/index.js",
   "name": "@crossingcontour/release-kit",

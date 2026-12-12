@@ -4,6 +4,7 @@ import path from "node:path"
 import { afterEach, describe, expect, it } from "vitest"
 
 import {
+  handleGetReleaseStatus,
   handleInitGuide,
   handleInspectProject,
   handleSuggestConfig,
@@ -105,6 +106,111 @@ describe("MCP handlers", () => {
       nextTools: string[]
     }
     expect(stampsBody.nextTools).toContain("inspect_project")
+  })
+
+  it("validates config from a file path and reports missing input", () => {
+    const root = makeRoot()
+    const configPath = path.join(root, "releasekit.config.json")
+    fs.writeFileSync(
+      configPath,
+      JSON.stringify({
+        stamp: [{ type: "packageJson", path: "package.json" }],
+      }),
+    )
+
+    const fromPath = handleValidateConfig({
+      root,
+      path: "releasekit.config.json",
+    })
+    const okBody = JSON.parse(fromPath.content[0]!.text) as { ok: boolean }
+    expect(okBody.ok).toBe(true)
+
+    const missing = handleValidateConfig({})
+    const missingBody = JSON.parse(missing.content[0]!.text) as {
+      ok: boolean
+      issues: string[]
+    }
+    expect(missingBody.ok).toBe(false)
+    expect(missingBody.issues[0]).toMatch(/Provide config JSON or path/)
+
+    const notFound = handleValidateConfig({
+      root,
+      path: "does-not-exist.json",
+    })
+    const notFoundBody = JSON.parse(notFound.content[0]!.text) as {
+      ok: boolean
+    }
+    expect(notFoundBody.ok).toBe(false)
+  })
+
+  it("reports release status without and with a config", async () => {
+    const root = makeRoot()
+    fs.writeFileSync(
+      path.join(root, "package.json"),
+      JSON.stringify({ name: "demo", version: "1.0.0" }),
+    )
+
+    const bare = await handleGetReleaseStatus({ root })
+    expect(bare.isError).toBeUndefined()
+    const bareBody = JSON.parse(bare.content[0]!.text) as {
+      mode: string
+      line: string
+      configPath: string | null
+    }
+    expect(bareBody.mode).toBe("no-config")
+    expect(bareBody.configPath).toBeNull()
+    expect(bareBody.line.length).toBeGreaterThan(0)
+
+    fs.writeFileSync(
+      path.join(root, "releasekit.config.json"),
+      JSON.stringify({
+        stamp: [{ type: "packageJson", path: "package.json" }],
+        buildInfo: { enabled: true, path: "build-info.json" },
+      }),
+    )
+    const withConfig = await handleGetReleaseStatus({ root })
+    expect(withConfig.isError).toBeUndefined()
+    const configured = JSON.parse(withConfig.content[0]!.text) as {
+      mode: string
+      configPath: string
+      line: string
+    }
+    expect(configured.mode).toBe("single")
+    expect(configured.configPath).toContain("releasekit.config.json")
+    expect(configured.line.length).toBeGreaterThan(0)
+  })
+
+  it("aggregates release status for multi-project configs", async () => {
+    const root = makeRoot()
+    for (const id of ["a", "b"]) {
+      const projectRoot = path.join(root, "packages", id)
+      fs.mkdirSync(projectRoot, { recursive: true })
+      fs.writeFileSync(
+        path.join(projectRoot, "package.json"),
+        JSON.stringify({ name: id, version: "1.0.0" }),
+      )
+    }
+    fs.writeFileSync(
+      path.join(root, "releasekit.config.json"),
+      JSON.stringify({
+        stamp: [{ type: "packageJson", path: "package.json" }],
+        projects: [
+          { id: "a", cwd: "packages/a" },
+          { id: "b", cwd: "packages/b" },
+        ],
+      }),
+    )
+
+    const result = await handleGetReleaseStatus({ root })
+    expect(result.isError).toBeUndefined()
+    const body = JSON.parse(result.content[0]!.text) as {
+      mode: string
+      statuses: unknown[]
+      line: string
+    }
+    expect(body.mode).toBe("multi")
+    expect(body.statuses).toHaveLength(2)
+    expect(body.line.length).toBeGreaterThan(0)
   })
 })
 

@@ -9,7 +9,13 @@ export default defineConfig({
       provider: "v8",
       reporter: ["text", "json", "html"],
       include: ["src/**/*.ts"],
-      exclude: ["src/**/*.test.ts", "src/cli.ts", "src/index.ts"],
+      exclude: [
+        "src/**/*.test.ts",
+        "src/cli.ts",
+        "src/index.ts",
+        // stdio bin entry (same class as cli.ts); exercised via package bin smoke
+        "src/mcp.ts",
+      ],
       thresholds: {
         statements: 80,
         branches: 70,

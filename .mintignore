@@ -1,0 +1,4 @@
+# Agent instruction stubs (local/system symlinks). Not Mintlify docs.
+AGENTS.md
+CLAUDE.md
+.github/copilot-instructions.md

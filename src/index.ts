@@ -103,6 +103,20 @@ export {
 } from "./pipeline.js"
 
 export {
+  detectPromptShell,
+  formatPromptStatus,
+  installPrompt,
+  promptRcPath,
+  promptSnippet,
+  resolvePromptStatus,
+  PROMPT_MARKERS,
+  type PromptFormat,
+  type PromptInstallOptions,
+  type PromptInstallResult,
+  type PromptShell,
+} from "./prompt.js"
+
+export {
   INIT_CONFIG_FILENAME,
   buildDefaultInitAnswers,
   buildInitConfig,

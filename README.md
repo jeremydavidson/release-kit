@@ -241,26 +241,27 @@ export default {
 
 `stacks` is an alias for `projects`. Keep a single-stack path on public OSS children so contributors without the sibling can still release.
 
-## zsh release prompt
+## Shell prompt
 
-Ship `shell/release-prompt.zsh` plus a ready-to-paste snippet at
-[`docs/zshrc-snippet.zsh`](./docs/zshrc-snippet.zsh). **Copy the snippet into
-`~/.zshrc` after oh-my-zsh / your theme** — do not overwrite the whole file.
+Install the prompt hook for your default shell with one command:
 
-Detection walks upward from `$PWD` for **`releasekit.config.json`** (same as the CLI),
-then legacy `release.config.*` / `scripts/sync-version.ts` / `scripts/release.ts`.
-It does **not** look for a package.json dependency.
+```bash
+release-kit prompt install
+```
 
-Git status uses each **project `cwd`** when the config is multi-project: inside one
-child checkout you see that repo’s `[need-rel+N]` / `[in-sync...]`; at the parent
-config directory the prompt aggregates all project repos (need-rel if any child
-needs a release). Single-project configs still use the config directory’s git root.
+This supports zsh, bash, fish, tcsh/csh, and PowerShell. The installer writes an
+idempotent managed block to the appropriate startup file. Use
+`release-kit prompt install --force` to replace it.
 
-Call `_release_kit_do_release_prompt` with `$PWD` (the default) — do not pass the
-config directory as the start path, or multi-project resolution will always
-aggregate.
+For manual installation, print the block and append it to the startup file:
 
-Or use the CLI: `release-kit status` (same semantics as a one-liner).
+```bash
+release-kit prompt snippet --shell zsh >> ~/.zshrc
+```
+
+The CLI computes status from the current directory and aggregates multi-project
+workspaces. Existing users sourcing `shell/release-prompt.zsh` keep working; it
+now delegates to `release-kit prompt`.
 
 ### Safety notes (git)
 

@@ -1,18 +1,33 @@
 ---
 title: "Shell prompt"
-description: "Show release status in a zsh right prompt."
-keywords: ["zsh", "RPROMPT", "shell prompt"]
+description: "Show release status in zsh, bash, fish, csh, tcsh, or PowerShell."
+keywords: ["zsh", "bash", "fish", "PowerShell", "shell prompt"]
 ---
 
-The package includes `shell/release-prompt.zsh` and a ready-to-copy snippet at
-`docs/zshrc-snippet.zsh`.
-
-Copy the snippet after your shell theme:
+The CLI is the single source of truth. Install a prompt hook for the detected
+shell with one command:
 
 ```bash
-cat node_modules/@crossingcontour/release-kit/docs/zshrc-snippet.zsh
+release-kit prompt install
 ```
 
-The prompt walks upward from the current directory to find configuration and
-shows `[in-sync...]` or `[need-rel+N]`. In a multi-project workspace it
-aggregates child repository status.
+Restart the shell, or source the file it reports. The installer writes a
+managed block and is safe to run again. Use `--force` to replace that block.
+
+```bash
+release-kit prompt install --shell zsh --force
+release-kit prompt install --shell bash
+release-kit prompt install --shell fish
+release-kit prompt install --shell powershell
+```
+
+For a manual one-liner, print the shell-specific block and append it to the
+appropriate startup file:
+
+```bash
+release-kit prompt snippet --shell zsh >> ~/.zshrc
+```
+
+The prompt calls `release-kit prompt` on each render. It walks upward from the
+current directory to find configuration, shows `[in-sync]` or `[need-rel+N]`,
+and aggregates child repository status in multi-project workspaces.

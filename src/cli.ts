@@ -39,6 +39,15 @@ import {
 import { inspectProject, type ProjectInspection } from "./inspect.js"
 import { runPipeline } from "./pipeline.js"
 import {
+  detectPromptShell,
+  formatPromptStatus,
+  installPrompt,
+  promptSnippet,
+  resolvePromptStatus,
+  type PromptFormat,
+  type PromptShell,
+} from "./prompt.js"
+import {
   isStableReleaseBranch,
   releaseTypeFromChoice,
   type ReleaseBump,
@@ -442,6 +451,46 @@ async function cmdStatus(opts: {
   console.log(formatStatusLine(status))
 }
 
+async function cmdPrompt(opts: {
+  action?: string
+  cwd?: string
+  format?: PromptFormat
+  shell?: PromptShell
+  path?: string
+  force?: boolean
+}): Promise<void> {
+  const action = opts.action ?? "show"
+  const shell = opts.shell ?? detectPromptShell()
+  if (action === "snippet") {
+    process.stdout.write(promptSnippet(shell))
+    return
+  }
+  if (action === "install") {
+    const result = installPrompt({
+      shell,
+      path: opts.path,
+      force: opts.force,
+    })
+    console.log(
+      result.installed
+        ? `Installed ${result.shell} prompt in ${result.path}`
+        : `Prompt already installed in ${result.path}`,
+    )
+    return
+  }
+  if (action !== "show") {
+    throw new Error(`Unknown prompt action: ${action}`)
+  }
+  try {
+    const status = await resolvePromptStatus(path.resolve(opts.cwd ?? process.cwd()))
+    process.stdout.write(
+      formatPromptStatus(status, opts.format ?? "auto", process.env.SHELL),
+    )
+  } catch {
+    // Prompt substitution must never break an interactive shell.
+  }
+}
+
 /** Exit cleanly when the user cancels a Clack prompt. @internal */
 function cancelIfNeeded(value: unknown): asserts value is NonNullable<typeof value> {
   if (p.isCancel(value)) {
@@ -767,6 +816,24 @@ program
   .action(async (opts) => {
     try {
       await cmdStatus(opts)
+    } catch (err) {
+      console.error(err instanceof Error ? err.message : err)
+      process.exitCode = 1
+    }
+  })
+
+program
+  .command("prompt")
+  .description("Print or install a cross-shell release status prompt")
+  .argument("[action]", "show | install | snippet", "show")
+  .option("--cwd <dir>", "Working directory")
+  .option("--format <format>", "auto | ansi | zsh | plain", "auto")
+  .option("--shell <shell>", "zsh | bash | fish | tcsh | csh | powershell")
+  .option("--path <file>", "Shell rc/profile path for install")
+  .option("--force", "Replace an existing managed prompt block")
+  .action(async (action: string, opts) => {
+    try {
+      await cmdPrompt({ ...opts, action })
     } catch (err) {
       console.error(err instanceof Error ? err.message : err)
       process.exitCode = 1

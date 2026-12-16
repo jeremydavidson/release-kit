@@ -10,12 +10,13 @@ export type ReleaseBump = "patch" | "minor" | "major"
 /** Branch names treated as stable (prod) release channels. */
 export const STABLE_BRANCHES = new Set(["main", "master"])
 
-/** Parsed `x.y.z` or `x.y.z-beta.N` version components. */
+/** Parsed `x.y.z` or `x.y.z-prerelease` version components. */
 export interface ParsedVersion {
   major: number
   minor: number
   patch: number
   beta: number | null
+  prerelease?: string | null
 }
 
 /** Options for {@link formatVersion}. */
@@ -24,7 +25,8 @@ export interface FormatVersionOptions {
   padPatch?: boolean
 }
 
-const VERSION_RE = /^(\d+)\.(\d+)\.(\d+)(?:-beta\.(\d+))?$/
+const VERSION_RE =
+  /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/
 
 /** Parse a release-kit version string into numeric components. */
 export function parseVersion(version: string): ParsedVersion {
@@ -37,7 +39,10 @@ export function parseVersion(version: string): ParsedVersion {
     major: Number.parseInt(match[1]!, 10),
     minor: Number.parseInt(match[2]!, 10),
     patch: Number.parseInt(match[3]!, 10),
-    beta: match[4] != null ? Number.parseInt(match[4], 10) : null,
+    beta: match[4] && /^beta\.\d+$/.test(match[4])
+      ? Number.parseInt(match[4].slice("beta.".length), 10)
+      : null,
+    prerelease: match[4] ?? null,
   }
 }
 
@@ -69,7 +74,9 @@ export function isStableReleaseBranch(branch: string): boolean {
 
 /**
  * Computes the next semver for release pipelines.
- * Dev releases use npm-style prerelease ids: x.y.z-beta.N
+ * Dev releases use npm-style prerelease ids: x.y.z-beta.N.
+ * A production release promotes an existing prerelease to its base version
+ * without applying another bump.
  */
 export function computeNextVersion(
   currentVersion: string,
@@ -113,6 +120,14 @@ export function computeNextVersion(
         beta: 0,
       },
       true,
+      options,
+    )
+  }
+
+  if (parsed.prerelease != null) {
+    return formatVersion(
+      { ...parsed, beta: null, prerelease: null },
+      false,
       options,
     )
   }

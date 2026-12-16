@@ -66,6 +66,23 @@ describe("resolveReleaseVersion", () => {
     ).toBe("1.0.019-beta.0")
   })
 
+  it("promotes an existing beta to production without another patch bump", () => {
+    const cwd = makeProject()
+    fs.writeFileSync(
+      path.join(cwd, "package.json"),
+      JSON.stringify({ name: "demo", version: "1.0.3-beta.0" }, null, 2) + "\n",
+    )
+    const config = parseReleaseConfig({})
+    expect(
+      resolveReleaseVersion({
+        cwd,
+        config,
+        bump: "patch",
+        channel: "prod",
+      }),
+    ).toBe("1.0.3")
+  })
+
   it("rejects an invalid explicit version override", () => {
     const cwd = makeProject()
     const config = parseReleaseConfig({})

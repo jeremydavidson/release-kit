@@ -15,6 +15,7 @@ describe("parseVersion", () => {
       minor: 0,
       patch: 18,
       beta: null,
+      prerelease: null,
     })
   })
 
@@ -24,6 +25,7 @@ describe("parseVersion", () => {
       minor: 1,
       patch: 3,
       beta: null,
+      prerelease: null,
     })
   })
 
@@ -33,11 +35,18 @@ describe("parseVersion", () => {
       minor: 0,
       patch: 19,
       beta: 2,
+      prerelease: "beta.2",
     })
   })
 
-  it("rejects unsupported formats", () => {
-    expect(() => parseVersion("1.0.0-rc.1")).toThrow(/Unsupported version/)
+  it("parses non-beta prerelease versions", () => {
+    expect(parseVersion("1.0.3-x.y")).toMatchObject({
+      major: 1,
+      minor: 0,
+      patch: 3,
+      beta: null,
+      prerelease: "x.y",
+    })
   })
 })
 
@@ -60,10 +69,14 @@ describe("computeNextVersion (padded patch versions)", () => {
     )
   })
 
-  it("drops beta suffix when releasing to production", () => {
+  it("promotes a beta to production without another bump", () => {
     expect(computeNextVersion("1.0.019-beta.2", "patch", false, pad)).toBe(
-      "1.0.020",
+      "1.0.019",
     )
+  })
+
+  it("promotes any prerelease suffix to production without another bump", () => {
+    expect(computeNextVersion("1.0.3-x.y", "patch", false)).toBe("1.0.3")
   })
 
   it("bumps minor on dev releases with beta.0", () => {
@@ -91,7 +104,7 @@ describe("release helpers", () => {
   it("formats beta versions with padding", () => {
     expect(
       formatVersion(
-        { major: 1, minor: 0, patch: 19, beta: 0 },
+        { major: 1, minor: 0, patch: 19, beta: 0, prerelease: "beta.0" },
         true,
         { padPatch: true },
       ),

@@ -57,4 +57,29 @@ describe("hashContentPaths", () => {
     })
     expect(third).not.toBe(first)
   })
+
+  it("skips __pycache__ directories by default", () => {
+    const root = tempRoot()
+    fs.mkdirSync(path.join(root, "packages/sdk/src"), { recursive: true })
+    fs.writeFileSync(path.join(root, "packages/sdk/src/a.ts"), "export const a = 1\n")
+    fs.mkdirSync(path.join(root, "packages/sdk/src/__pycache__"), { recursive: true })
+    fs.writeFileSync(
+      path.join(root, "packages/sdk/src/__pycache__/a.cpython-311.pyc"),
+      "bytecode-v1",
+    )
+
+    const first = hashContentPaths({
+      rootDir: root,
+      paths: ["packages/sdk"],
+    })
+    fs.writeFileSync(
+      path.join(root, "packages/sdk/src/__pycache__/a.cpython-311.pyc"),
+      "bytecode-v2",
+    )
+    const second = hashContentPaths({
+      rootDir: root,
+      paths: ["packages/sdk"],
+    })
+    expect(second).toBe(first)
+  })
 })

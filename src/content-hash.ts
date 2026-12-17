@@ -28,6 +28,7 @@ const DEFAULT_IGNORE_DIR_NAMES = new Set([
   "out",
   "lambda-bundle",
   "lambda-dist",
+  "__pycache__",
 ])
 
 export type ContentHashOptions = {

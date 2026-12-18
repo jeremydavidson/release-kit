@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   quality:
-    runs-on: ubuntu-latest
+    runs-on: codebuild-infra-aws-ops-gha-release-kit-${{ github.run_id }}-${{ github.run_attempt }}
     strategy:
       matrix:
         node-version: [18, 20, 22]

@@ -17,7 +17,7 @@
     "docs:api:watch": "typedoc --watch",
     "lint": "yarn typecheck",
     "prepublishOnly": "yarn build",
-    "release": "release-kit release",
+    "release": "yarn build && node dist/cli.js release",
     "release:status": "release-kit status",
     "test": "vitest run",
     "test:cli": "node dist/cli.js --help",

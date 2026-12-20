@@ -107,6 +107,7 @@ export function ensureNpmAuth(options: NpmAuthOptions): void {
     return
   }
   const registry = extractNpmRegistry(options.command)
+  console.log("Checking npm login before publish.")
   if (npmIsLoggedIn(options.cwd, registry, options.env)) {
     return
   }

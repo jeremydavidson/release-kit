@@ -51,6 +51,7 @@ describe("npm publish auth helpers", () => {
   it("recognizes missing or expired npm auth errors", () => {
     expect(isNpmAuthError("npm error code ENEEDAUTH")).toBe(true)
     expect(isNpmAuthError("npm error code E401")).toBe(true)
+    expect(isNpmAuthError("npm error 401 Unauthorized")).toBe(true)
     expect(isNpmAuthError("network timeout")).toBe(false)
   })
 })
@@ -114,6 +115,22 @@ exit 1
       ensureNpmAuth({
         cwd: root,
         command: "npm publish",
+        isTTY: false,
+      }),
+    ).toThrow(/npm login/)
+  })
+
+  it("treats an expired npm token (E401) as logged out", () => {
+    const root = makeFakeNpm(`#!/bin/sh
+echo "npm error code E401" >&2
+echo "npm error 401 Unauthorized - GET https://registry.npmjs.org/-/whoami" >&2
+exit 1
+`)
+    expect(npmIsLoggedIn(root)).toBe(false)
+    expect(() =>
+      ensureNpmAuth({
+        cwd: root,
+        command: "npm publish --registry https://registry.npmjs.org/",
         isTTY: false,
       }),
     ).toThrow(/npm login/)

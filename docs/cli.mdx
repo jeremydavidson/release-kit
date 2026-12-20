@@ -51,7 +51,8 @@ On a non-main branch, a `dev` or `test` release asks for confirmation
 asks whether to deploy without incrementing.
 
 If a deploy hook runs `npm publish` and the npm session is missing or
-expired, release-kit prompts for `npm login` on a TTY, then retries. In a
+expired, release-kit prompts for `npm login` on a TTY, then retries. npm
+may report that failure as a 404 for a scoped package. In a
 non-interactive session it fails with a login hint.
 
 ## `sync`

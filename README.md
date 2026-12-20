@@ -66,7 +66,9 @@ release-kit --help
 ```
 
 `npm link` symlinks `release-kit` into the npm global bin directory (ensure that
-directory is on your `PATH`).
+directory is on your `PATH`). `yarn release` rebuilds `dist` and runs this
+checkout's CLI, so a linked or global binary cannot hide unreleased pipeline
+fixes.
 
 Clones of product repos **do not** need this package installed. Sync/status wrappers should soft-skip when the binary is missing; `release` should fail with a clear install hint.
 

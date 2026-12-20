@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
@@ -8,8 +9,10 @@ import {
   formatPromptStatus,
   installPrompt,
   promptSnippet,
+  resolvePromptStatus,
   PROMPT_MARKERS,
 } from "../src/prompt.js"
+import { formatStatusLine } from "../src/git.js"
 
 const inSync = {
   lastRef: "v1.0.0",
@@ -75,5 +78,48 @@ describe("prompt installation", () => {
     expect(promptSnippet("fish")).toContain("fish_right_prompt")
     expect(promptSnippet("csh")).toContain("set prompt")
     expect(promptSnippet("powershell")).toContain("function prompt")
+  })
+})
+
+describe("resolvePromptStatus", () => {
+  it("aggregates nested projects at an untagged workspace root", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "release-kit-ws-"))
+    const child = path.join(root, "app")
+    fs.mkdirSync(child)
+    const git = (cwd: string, args: string[]): void => {
+      execFileSync("git", args, { cwd, stdio: "pipe" })
+    }
+    git(root, ["init"])
+    git(root, ["config", "user.email", "test@example.com"])
+    git(root, ["config", "user.name", "Test"])
+    fs.writeFileSync(path.join(root, "README.md"), "# parent\n")
+    git(root, ["add", "README.md"])
+    git(root, ["commit", "-m", "chore: parent"])
+
+    git(child, ["init"])
+    git(child, ["config", "user.email", "test@example.com"])
+    git(child, ["config", "user.name", "Test"])
+    fs.writeFileSync(path.join(child, "package.json"), "{\"version\":\"1.0.0\"}\n")
+    git(child, ["add", "package.json"])
+    git(child, ["commit", "-m", "chore: released 1.0.0"])
+    git(child, ["tag", "v1.0.0"])
+
+    fs.writeFileSync(
+      path.join(root, "release.config.json"),
+      JSON.stringify({
+        projects: [
+          { id: "app", cwd: "app" },
+          { id: "workspace", cwd: "." },
+        ],
+      }),
+    )
+
+    try {
+      const status = await resolvePromptStatus(root)
+      expect(formatStatusLine(status)).toBe("in-sync")
+      expect(formatPromptStatus(status, "plain")).toBe("[in-sync]")
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true })
+    }
   })
 })

@@ -15,7 +15,9 @@ import { createInterface } from "node:readline"
 import {
   isMultiProject,
   loadReleaseConfig,
+  projectRootFor,
   resolveProjects,
+  selectMultiProjectStatusTargets,
   type ProjectConfig,
   type ReleaseConfig,
   type VersionGateConfig,
@@ -391,16 +393,6 @@ function statusOptionsFor(
   }
 }
 
-/** Absolute cwd for a multi-project entry relative to the config file. @internal */
-function projectRootFor(
-  configDir: string,
-  project: ProjectConfig,
-): string {
-  return path.isAbsolute(project.cwd)
-    ? project.cwd
-    : path.join(configDir, project.cwd)
-}
-
 /**
  * Status for prompts/CLI: multi-project aware when a config is found.
  *
@@ -415,12 +407,11 @@ async function resolveConfiguredStatus(cwd: string): Promise<ReleaseStatus> {
     }
     const configDir = path.dirname(configPath)
     if (isMultiProject(config)) {
-      const projects = resolveProjects(config)
-      const matched = projects.filter((project) => {
-        const root = projectRootFor(configDir, project)
-        return cwd === root || cwd.startsWith(`${root}${path.sep}`)
-      })
-      const targets = matched.length > 0 ? matched : projects
+      const targets = selectMultiProjectStatusTargets(
+        configDir,
+        cwd,
+        resolveProjects(config),
+      )
       const statuses = targets.map((project) =>
         getReleaseStatus(
           projectRootFor(configDir, project),

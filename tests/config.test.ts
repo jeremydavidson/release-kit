@@ -6,6 +6,7 @@ import {
   isMultiProject,
   parseReleaseConfig,
   resolveProjects,
+  selectMultiProjectStatusTargets,
 } from "../src/config.js"
 
 describe("parseReleaseConfig", () => {
@@ -102,5 +103,44 @@ describe("channel helpers", () => {
     const config = parseReleaseConfig({})
     expect(channelUsesPrerelease(config, "prod")).toBe(false)
     expect(channelUsesPrerelease(config, "dev")).toBe(true)
+  })
+})
+
+describe("selectMultiProjectStatusTargets", () => {
+  const configDir = "/tmp/workspace"
+  const projects = parseReleaseConfig({
+    projects: [
+      { id: "limetry", cwd: "limetry" },
+      { id: "limetry-enterprise", cwd: "limetry-enterprise" },
+      { id: "limetry-workspace", cwd: "." },
+    ],
+  }).projects!
+
+  it("aggregates nested projects at the config root", () => {
+    expect(
+      selectMultiProjectStatusTargets(configDir, configDir, projects).map(
+        (project) => project.id,
+      ),
+    ).toEqual(["limetry", "limetry-enterprise"])
+  })
+
+  it("aggregates nested projects from a parent-only subdirectory", () => {
+    expect(
+      selectMultiProjectStatusTargets(
+        configDir,
+        `${configDir}/scripts`,
+        projects,
+      ).map((project) => project.id),
+    ).toEqual(["limetry", "limetry-enterprise"])
+  })
+
+  it("prefers the deepest child project over the parent checkout", () => {
+    expect(
+      selectMultiProjectStatusTargets(
+        configDir,
+        `${configDir}/limetry/packages/sdk`,
+        projects,
+      ).map((project) => project.id),
+    ).toEqual(["limetry"])
   })
 })

@@ -305,6 +305,62 @@ export function isMultiProject(config: ReleaseConfig): boolean {
 }
 
 /**
+ * Absolute checkout path for a multi-project entry.
+ *
+ * @param configDir - Directory that contains the release config.
+ * @param project - Multi-project entry.
+ */
+export function projectRootFor(
+  configDir: string,
+  project: ProjectConfig,
+): string {
+  return path.isAbsolute(project.cwd)
+    ? project.cwd
+    : path.join(configDir, project.cwd)
+}
+
+/**
+ * Projects whose status should drive CLI / prompt output for `cwd`.
+ *
+ * A parent `cwd: "."` matches every path under the workspace. Prefer the
+ * deepest child checkout; when only the parent matches, aggregate nested
+ * projects so an untagged orchestration repo does not hide product status.
+ *
+ * @param configDir - Directory that contains the release config.
+ * @param cwd - Current working directory.
+ * @param projects - Multi-project entries.
+ */
+export function selectMultiProjectStatusTargets(
+  configDir: string,
+  cwd: string,
+  projects: ProjectConfig[],
+): ProjectConfig[] {
+  const resolvedCwd = path.resolve(cwd)
+  const configRoot = path.resolve(configDir)
+  const resolved = projects.map((project) => ({
+    project,
+    root: path.resolve(projectRootFor(configDir, project)),
+  }))
+  const matched = resolved.filter(({ root }) =>
+    resolvedCwd === root || resolvedCwd.startsWith(`${root}${path.sep}`),
+  )
+  if (matched.length === 0) {
+    return projects
+  }
+  const deepest = Math.max(...matched.map(({ root }) => root.length))
+  const specific = matched.filter(({ root }) => root.length === deepest)
+  if (specific.length === 1 && specific[0]!.root === configRoot) {
+    const nested = resolved
+      .filter(({ root }) => root !== configRoot)
+      .map(({ project }) => project)
+    if (nested.length > 0) {
+      return nested
+    }
+  }
+  return specific.map(({ project }) => project)
+}
+
+/**
  * Whether this channel should stamp prerelease (`x.y.z-beta.N`) versions.
  * Channel `prerelease` wins; otherwise defaults for `dev` / `beta` / `test`.
  */

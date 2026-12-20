@@ -11,7 +11,9 @@ import path from "node:path"
 import {
   isMultiProject,
   loadReleaseConfig,
+  projectRootFor,
   resolveProjects,
+  selectMultiProjectStatusTargets,
   type ProjectConfig,
   type ReleaseConfig,
   type VersionGateConfig,
@@ -62,12 +64,6 @@ function statusOptionsFor(
   }
 }
 
-function projectRootFor(configDir: string, project: ProjectConfig): string {
-  return path.isAbsolute(project.cwd)
-    ? project.cwd
-    : path.join(configDir, project.cwd)
-}
-
 /**
  * Resolve prompt status using the same single- and multi-project rules as CLI status.
  */
@@ -79,12 +75,11 @@ export async function resolvePromptStatus(cwd: string): Promise<ReleaseStatus> {
     }
     const configDir = path.dirname(configPath)
     if (isMultiProject(config)) {
-      const projects = resolveProjects(config)
-      const matched = projects.filter((project) => {
-        const root = projectRootFor(configDir, project)
-        return cwd === root || cwd.startsWith(`${root}${path.sep}`)
-      })
-      const targets = matched.length > 0 ? matched : projects
+      const targets = selectMultiProjectStatusTargets(
+        configDir,
+        cwd,
+        resolveProjects(config),
+      )
       const statuses = targets.map((project) =>
         getReleaseStatus(projectRootFor(configDir, project), statusOptionsFor(config, project)),
       )

@@ -39,6 +39,18 @@ function makeProject(): string {
   return tempDir
 }
 
+function git(cwd: string, args: string[]): void {
+  execFileSync("git", args, { cwd, stdio: "pipe" })
+}
+
+function initRepo(cwd: string, branch = "main"): void {
+  git(cwd, ["init", "-b", branch])
+  git(cwd, ["config", "user.email", "test@example.com"])
+  git(cwd, ["config", "user.name", "Test"])
+  git(cwd, ["add", "package.json"])
+  git(cwd, ["commit", "-m", "init"])
+}
+
 describe("resolveReleaseVersion", () => {
   it("computes padded next version for prod patch", () => {
     const cwd = makeProject()
@@ -53,8 +65,9 @@ describe("resolveReleaseVersion", () => {
     ).toBe("1.0.019")
   })
 
-  it("computes beta for dev channel", () => {
+  it("computes beta for dev channel on a non-main branch", () => {
     const cwd = makeProject()
+    initRepo(cwd, "feature/preview")
     const config = parseReleaseConfig({ versionStyle: { padPatch: true } })
     expect(
       resolveReleaseVersion({
@@ -64,6 +77,35 @@ describe("resolveReleaseVersion", () => {
         channel: "dev",
       }),
     ).toBe("1.0.019-beta.0")
+  })
+
+  it("stamps a stable increment for a dev channel on main", () => {
+    const cwd = makeProject()
+    initRepo(cwd, "main")
+    const config = parseReleaseConfig({ versionStyle: { padPatch: true } })
+    expect(
+      resolveReleaseVersion({
+        cwd,
+        config,
+        bump: "patch",
+        channel: "dev",
+      }),
+    ).toBe("1.0.019")
+  })
+
+  it("reuses an already tagged stable version for a prod release", () => {
+    const cwd = makeProject()
+    initRepo(cwd, "main")
+    git(cwd, ["tag", "v1.0.018"])
+    const config = parseReleaseConfig({ versionStyle: { padPatch: true } })
+    const resolution = resolveVersionResolution({
+      cwd,
+      config,
+      bump: "patch",
+      channel: "prod",
+    })
+    expect(resolution.version).toBe("1.0.018")
+    expect(resolution.versionBumped).toBe(false)
   })
 
   it("promotes an existing beta to production without another patch bump", () => {
@@ -81,6 +123,42 @@ describe("resolveReleaseVersion", () => {
         channel: "prod",
       }),
     ).toBe("1.0.3")
+  })
+
+  it("promotes a beta to production when the versionGate hash is unchanged", () => {
+    const cwd = makeProject()
+    fs.writeFileSync(
+      path.join(cwd, "package.json"),
+      JSON.stringify({ name: "demo", version: "1.0.3-beta.0" }, null, 2) + "\n",
+    )
+    fs.mkdirSync(path.join(cwd, "src"), { recursive: true })
+    fs.writeFileSync(path.join(cwd, "src/index.ts"), "export {}\n")
+    const hash = hashContentPaths({
+      rootDir: cwd,
+      paths: ["src"],
+    })
+    fs.writeFileSync(
+      path.join(cwd, "build-info.json"),
+      JSON.stringify({
+        version: "1.0.3-beta.0",
+        build: 2,
+        builtAt: "2026-01-01T00:00:00.000Z",
+        contentHash: hash,
+        gitSha: "abc",
+      }, null, 2) + "\n",
+    )
+    const config = parseReleaseConfig({
+      buildInfo: { enabled: true },
+      versionGate: { paths: ["src"] },
+    })
+    const resolution = resolveVersionResolution({
+      cwd,
+      config,
+      bump: "patch",
+      channel: "prod",
+    })
+    expect(resolution.version).toBe("1.0.3")
+    expect(resolution.versionBumped).toBe(true)
   })
 
   it("rejects an invalid explicit version override", () => {
@@ -214,6 +292,7 @@ describe("runPipeline stampOnly", () => {
         config,
         bump: "patch",
         channel: "dev",
+        branch: "feature/preview",
         skipGit: true,
         skipDeploy: true,
         allowDirty: true,

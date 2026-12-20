@@ -112,6 +112,26 @@ async function confirmRelease(
   return true
 }
 
+async function confirmPrompt(
+  message: string,
+  yes: boolean,
+  enabled: boolean,
+): Promise<boolean> {
+  if (yes || !enabled) return true
+  if (process.stdin.isTTY) {
+    const ok = await p.confirm({
+      message,
+      initialValue: true,
+    })
+    if (p.isCancel(ok)) {
+      p.cancel("Cancelled.")
+      process.exit(0)
+    }
+    return Boolean(ok)
+  }
+  return true
+}
+
 /**
  * Collect unknown `--flag` names from argv for deploy `when.flag` matching.
  *
@@ -202,6 +222,7 @@ async function cmdRelease(opts: {
   const deployFlags = collectDeployFlags(process.argv.slice(2))
 
   const { resolveVersionResolution } = await import("./pipeline.js")
+  const { isNonMainDevRelease } = await import("./config.js")
   const resolution = resolveVersionResolution({
     cwd,
     config,
@@ -209,7 +230,20 @@ async function cmdRelease(opts: {
     channel,
     version: opts.version,
     forceBump: opts.forceBump,
+    branch,
   })
+
+  if (isNonMainDevRelease(branch, channel)) {
+    const proceed = await confirmPrompt(
+      `Confirm ${channel} release ${resolution.version} on branch ${branch}?`,
+      Boolean(opts.yes),
+      config.prompts.confirmNonMainDev,
+    )
+    if (!proceed) {
+      p.cancel("Release cancelled.")
+      process.exit(0)
+    }
+  }
 
   if (resolution.versionBumped) {
     console.log(`Next version: ${pc.bold(resolution.version)}`)
@@ -218,6 +252,19 @@ async function cmdRelease(opts: {
       `Platform version unchanged: ${pc.bold(resolution.version)} (build will increment)`,
     )
   }
+
+  if (channel === "prod" && !resolution.versionBumped && !opts.version) {
+    const proceed = await confirmPrompt(
+      `Version ${resolution.version} was already released. Deploy it to prod without incrementing?`,
+      Boolean(opts.yes),
+      config.prompts.confirmProdReuse,
+    )
+    if (!proceed) {
+      p.cancel("Release cancelled.")
+      process.exit(0)
+    }
+  }
+
   const ok = await confirmRelease(resolution.version, Boolean(opts.yes))
   if (!ok) {
     p.cancel("Release cancelled.")
@@ -236,6 +283,7 @@ async function cmdRelease(opts: {
     skipDeploy: opts.skipDeploy,
     dryRun: opts.dryRun,
     allowDirty: opts.allowDirty,
+    branch,
   })
 
   if (result.versionBumped) {

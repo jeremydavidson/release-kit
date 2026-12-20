@@ -45,6 +45,11 @@ release-kit release --channel prod --bump patch --yes
 Useful flags include `--dry-run`, `--skip-git`, `--skip-deploy`,
 `--allow-dirty`, `--force-bump`, `--version`, and `--config`.
 
+On a non-main branch, a `dev` or `test` release asks for confirmation
+(default yes). On `main`, those channels stamp a stable version. A later
+`prod` release reuses that version when it is already tagged at HEAD and
+asks whether to deploy without incrementing.
+
 ## `sync`
 
 Stamp configured files from the current package version without bumping,

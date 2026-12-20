@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import {
   channelAllowsBranch,
   channelUsesPrerelease,
+  isNonMainDevRelease,
   isMultiProject,
   parseReleaseConfig,
   resolveProjects,
@@ -22,6 +23,8 @@ describe("parseReleaseConfig", () => {
     expect(config.git.rollbackOnDeployFailure).toBe(true)
     expect(config.channels.prod?.prerelease).toBe(false)
     expect(config.channels.dev?.prerelease).toBe(true)
+    expect(config.prompts.confirmNonMainDev).toBe(true)
+    expect(config.prompts.confirmProdReuse).toBe(true)
   })
 
   it("parses a padded version config", () => {
@@ -101,8 +104,16 @@ describe("channel helpers", () => {
 
   it("derives prerelease from channel", () => {
     const config = parseReleaseConfig({})
-    expect(channelUsesPrerelease(config, "prod")).toBe(false)
-    expect(channelUsesPrerelease(config, "dev")).toBe(true)
+    expect(channelUsesPrerelease(config, "prod", "main")).toBe(false)
+    expect(channelUsesPrerelease(config, "dev", "main")).toBe(false)
+    expect(channelUsesPrerelease(config, "dev", "feature/x")).toBe(true)
+    expect(channelUsesPrerelease(config, "dev")).toBe(false)
+  })
+
+  it("flags non-main non-prod releases", () => {
+    expect(isNonMainDevRelease("feature/x", "dev")).toBe(true)
+    expect(isNonMainDevRelease("main", "dev")).toBe(false)
+    expect(isNonMainDevRelease("feature/x", "prod")).toBe(false)
   })
 })
 

@@ -49,6 +49,8 @@ export {
   rollbackGitRelease,
   rollbackLocalGit,
   runShellCommand,
+  tagExists,
+  tagPointsAtHead,
   type GitReleaseState,
   type ReleaseStatus,
   type ReleaseStatusMode,
@@ -60,6 +62,7 @@ export {
   asStampTargets,
   channelAllowsBranch,
   channelUsesPrerelease,
+  isNonMainDevRelease,
   findConfigPath,
   isMultiProject,
   loadReleaseConfig,
@@ -74,6 +77,7 @@ export {
   type ProjectConfig,
   type ReleaseConfig,
   type ReleaseConfigInput,
+  type PromptsConfig,
   type VersionGateConfig,
 } from "./config.js"
 

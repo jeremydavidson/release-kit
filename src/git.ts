@@ -171,10 +171,8 @@ export function tagExists(tagName: string, cwd: string): boolean {
 
 /**
  * True when `tagName` resolves to the same commit as HEAD.
- *
- * @internal
  */
-function tagPointsAtHead(tagName: string, cwd: string): boolean {
+export function tagPointsAtHead(tagName: string, cwd: string): boolean {
   try {
     const tagSha = runGit(["rev-list", "-n", "1", tagName], cwd).trim()
     const head = runGit(["rev-parse", "HEAD"], cwd).trim()

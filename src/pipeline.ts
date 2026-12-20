@@ -39,10 +39,13 @@ import {
   rollbackGitRelease,
   rollbackLocalGit,
   runShellCommand,
+  tagExists,
+  tagPointsAtHead,
   type GitReleaseState,
 } from "./git.js"
 import {
   computeNextVersion,
+  formatVersion,
   parseVersion,
   type ReleaseBump,
 } from "./semver.js"
@@ -77,6 +80,8 @@ export type PipelineOptions = {
   allowDirty?: boolean
   /** Env vars passed to deploy/quality/verify commands (e.g. RELEASE_VERSION). */
   env?: NodeJS.ProcessEnv
+  /** Current git branch; resolved from cwd when omitted. */
+  branch?: string
 }
 
 /** Outcome of a completed (or dry-run) pipeline. */
@@ -323,6 +328,22 @@ export function resolveVersionResolution(
       ignore: source.versionGate.ignore,
     })
     : previous.contentHash || ""
+  const branch = options.branch ?? getCurrentBranch(options.cwd)
+  const prerelease = channelUsesPrerelease(
+    options.config,
+    options.channel,
+    branch,
+  )
+  const parsedCurrent = parseVersion(current)
+  const padPatch = options.config.versionStyle.padPatch
+  const promotePrerelease = !prerelease && parsedCurrent.prerelease != null
+  const promoted = promotePrerelease
+    ? formatVersion(
+      { ...parsedCurrent, beta: null, prerelease: null },
+      false,
+      { padPatch },
+    )
+    : current
 
   if (options.version) {
     parseVersion(options.version)
@@ -348,7 +369,25 @@ export function resolveVersionResolution(
     && previous.contentHash.length > 0
     && previous.contentHash === contentHash
 
-  if (hashUnchanged && !options.forceBump) {
+  const currentTag = resolveTemplate(options.config.git.tagTemplate, current)
+  const alreadyTaggedAtHead =
+    tagExists(currentTag, options.cwd)
+    && tagPointsAtHead(currentTag, options.cwd)
+  const reuseReleasedStable =
+    !prerelease
+    && parsedCurrent.prerelease == null
+    && options.channel === "prod"
+    && alreadyTaggedAtHead
+
+  if ((hashUnchanged || reuseReleasedStable) && !options.forceBump) {
+    if (promotePrerelease) {
+      return {
+        version: promoted,
+        versionBumped: promoted !== current,
+        contentHash,
+        previous,
+      }
+    }
     return {
       version: current,
       versionBumped: false,
@@ -357,10 +396,18 @@ export function resolveVersionResolution(
     }
   }
 
-  const prerelease = channelUsesPrerelease(options.config, options.channel)
+  if (promotePrerelease && !options.forceBump) {
+    return {
+      version: promoted,
+      versionBumped: promoted !== current,
+      contentHash,
+      previous,
+    }
+  }
+
   return {
     version: computeNextVersion(current, options.bump, prerelease, {
-      padPatch: options.config.versionStyle.padPatch,
+      padPatch,
     }),
     versionBumped: true,
     contentHash,

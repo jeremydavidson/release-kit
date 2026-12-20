@@ -99,7 +99,8 @@ export const CONFIG_SCHEMA_SUMMARY = `# releasekit.config.json fields
 
 - versionStyle.padPatch / versionStyle.prerelease
 - stamp[]: packageJson | tsConst | versionJson | expoAppJson | textReplace
-- channels: prod/dev branch + prerelease policy
+- channels: prod/dev branch + prerelease policy (beta only off main/master)
+- prompts.confirmNonMainDev / prompts.confirmProdReuse (default true)
 - buildInfo: enabled, path, incrementOn
 - versionGate: paths[], ignore[]
 - deploy[]: id, command, cwd?, when.flag | when.channel | when.versionBumped

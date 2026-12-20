@@ -96,6 +96,9 @@ Do **not** add `@crossingcontour/release-kit` to `dependencies` / `devDependenci
 release-kit release              # bump? → stamp → gate? → deploy[] → verify? → git
 release-kit release --channel dev --bump patch -y
 release-kit release --force-bump # bump semver even when versionGate hash matches
+# `dev`/`test` stamp `-beta.N` only on a non-main branch; on main they increment
+# a stable version. A later `prod` release reuses that version when it is
+# already tagged at HEAD, after a default-yes confirmation.
 release-kit release --aws --vercel   # unknown --flags become deploy `when.flag` matches
 release-kit sync                 # stamp-only from current package.json (no bump/git)
 release-kit build                # print versionGate hash / build-info fields
@@ -132,6 +135,10 @@ Plain JSON at the repo root (preferred name **`releasekit.config.json`**):
   "channels": {
     "prod": { "branch": ["main", "master"], "prerelease": false },
     "dev": { "prerelease": true }
+  },
+  "prompts": {
+    "confirmNonMainDev": true,
+    "confirmProdReuse": true
   },
   "qualityGate": "yarn lint",
   "deploy": [

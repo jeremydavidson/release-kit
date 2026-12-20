@@ -24,8 +24,16 @@ Use `stamp` to declare every file that carries the release version:
 ## Channels
 
 Channels define prerelease behavior and branch policy. A channel with
-`prerelease: true` produces `-beta.N` versions. A `branch` list limits where a
-channel may run.
+`prerelease: true` produces `-beta.N` versions only on a non-`main` /
+non-`master` branch. On `main` or `master`, `dev` and `test` releases stamp a
+normal stable increment.
+
+A `branch` list limits where a channel may run.
+
+`prompts.confirmNonMainDev` (default `true`) asks for confirmation before a
+`dev` or `test` release on a non-stable branch. `prompts.confirmProdReuse`
+(default `true`) asks before deploying an already released version to prod
+without incrementing. Pass `--yes` to skip these prompts.
 
 ## Deploy and verification
 

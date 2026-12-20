@@ -10,6 +10,7 @@ import path from "node:path"
 import { createRequire } from "node:module"
 import { z } from "zod"
 
+import { isStableReleaseBranch } from "./semver.js"
 import type { StampTarget } from "./stamp.js"
 
 const stampTargetSchema = z.discriminatedUnion("type", [
@@ -96,6 +97,13 @@ const versionGateSchema = z.object({
   ignore: z.array(z.string()).default([]),
 })
 
+const promptsSchema = z.object({
+  /** Confirm a `dev`/`test` release when not on `main`/`master`. */
+  confirmNonMainDev: z.boolean().default(true),
+  /** Confirm promoting an already released version to prod without bumping. */
+  confirmProdReuse: z.boolean().default(true),
+})
+
 const projectSchema = z.object({
   id: z.string().min(1),
   cwd: z.string().min(1),
@@ -142,6 +150,10 @@ export const releaseConfigSchema = z.object({
     paths: [],
     ignore: [],
   }),
+  prompts: promptsSchema.default({
+    confirmNonMainDev: true,
+    confirmProdReuse: true,
+  }),
   /**
    * Multi-project / workspace mode for coordinating child checkouts.
    * When set, pipeline runs stamp/deploy/git per child cwd.
@@ -166,6 +178,8 @@ export type ProjectConfig = z.output<typeof projectSchema>
 export type BuildInfoConfig = z.output<typeof buildInfoSchema>
 /** Content-hash include/ignore paths that gate platform bumps. */
 export type VersionGateConfig = z.output<typeof versionGateSchema>
+/** Interactive confirmation toggles for non-main and prod-reuse releases. */
+export type PromptsConfig = z.output<typeof promptsSchema>
 
 /**
  * Filenames searched by {@link findConfigPath}, preferred name first.
@@ -362,12 +376,22 @@ export function selectMultiProjectStatusTargets(
 
 /**
  * Whether this channel should stamp prerelease (`x.y.z-beta.N`) versions.
- * Channel `prerelease` wins; otherwise defaults for `dev` / `beta` / `test`.
+ *
+ * Prerelease ids are only stamped on a known non-stable branch. `main` /
+ * `master` always use a stable version, even for `dev` / `test` channels.
+ * Channel `prerelease` wins on feature branches; otherwise defaults apply.
+ *
+ * @param branch - Current git branch. Missing or stable branches never stamp
+ *   a prerelease id.
  */
 export function channelUsesPrerelease(
   config: ReleaseConfig,
   channelName: string,
+  branch?: string | null,
 ): boolean {
+  if (!branch || isStableReleaseBranch(branch)) {
+    return false
+  }
   const channel = config.channels[channelName]
   if (channel?.prerelease != null) {
     return channel.prerelease
@@ -376,6 +400,16 @@ export function channelUsesPrerelease(
     return false
   }
   return channelName === "dev" || channelName === "beta" || channelName === "test"
+}
+
+/**
+ * True when a non-stable branch is running a non-prod channel release.
+ */
+export function isNonMainDevRelease(
+  branch: string,
+  channel: string,
+): boolean {
+  return !isStableReleaseBranch(branch) && channel !== "prod"
 }
 
 /**

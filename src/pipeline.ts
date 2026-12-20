@@ -44,6 +44,12 @@ import {
   type GitReleaseState,
 } from "./git.js"
 import {
+  ensureNpmAuth,
+  isNpmPublishCommand,
+  npmIsLoggedIn,
+  extractNpmRegistry,
+} from "./npm-auth.js"
+import {
   computeNextVersion,
   formatVersion,
   parseVersion,
@@ -724,7 +730,24 @@ export async function runPipeline(
           }
           console.log(`Deploy ${hook.id}: ${hook.command}`)
           try {
-            runShellCommand(hook.command, hookCwd, env)
+            ensureNpmAuth({ cwd: hookCwd, command: hook.command, env })
+            try {
+              runShellCommand(hook.command, hookCwd, env)
+            } catch (publishErr) {
+              if (
+                isNpmPublishCommand(hook.command)
+                && !npmIsLoggedIn(
+                  hookCwd,
+                  extractNpmRegistry(hook.command),
+                  env,
+                )
+              ) {
+                ensureNpmAuth({ cwd: hookCwd, command: hook.command, env })
+                runShellCommand(hook.command, hookCwd, env)
+              } else {
+                throw publishErr
+              }
+            }
           } catch (err) {
             if (plan.git.rollbackOnDeployFailure) {
               restoreOnFailure()

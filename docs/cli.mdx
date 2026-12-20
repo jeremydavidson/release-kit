@@ -50,6 +50,10 @@ On a non-main branch, a `dev` or `test` release asks for confirmation
 `prod` release reuses that version when it is already tagged at HEAD and
 asks whether to deploy without incrementing.
 
+If a deploy hook runs `npm publish` and the npm session is missing or
+expired, release-kit prompts for `npm login` on a TTY, then retries. In a
+non-interactive session it fails with a login hint.
+
 ## `sync`
 
 Stamp configured files from the current package version without bumping,

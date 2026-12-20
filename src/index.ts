@@ -88,6 +88,15 @@ export {
 } from "./content-hash.js"
 
 export {
+  ensureNpmAuth,
+  extractNpmRegistry,
+  isNpmAuthError,
+  isNpmPublishCommand,
+  npmIsLoggedIn,
+  type NpmAuthOptions,
+} from "./npm-auth.js"
+
+export {
   DEFAULT_BUILD_INFO_PATH,
   nextBuildInfo,
   readBuildInfo,

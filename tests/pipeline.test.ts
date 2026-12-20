@@ -524,6 +524,74 @@ describe("runPipeline stampOnly", () => {
     expect(fs.readFileSync(path.join(cwd, "published"), "utf8")).toBe("yes")
   })
 
+  it("logs in and retries npm publish when the session expired", async () => {
+    const cwd = makeProject()
+    const bin = path.join(cwd, "bin")
+    fs.mkdirSync(bin)
+    fs.writeFileSync(
+      path.join(bin, "npm"),
+      `#!/bin/sh
+state="${cwd}/logged-in"
+if [ "$1" = "whoami" ]; then
+  if [ -f "$state" ]; then
+    echo tester
+    exit 0
+  fi
+  echo "npm error code ENEEDAUTH" >&2
+  exit 1
+fi
+if [ "$1" = "login" ]; then
+  touch "$state"
+  exit 0
+fi
+if [ "$1" = "publish" ]; then
+  echo published > "${cwd}/published"
+  exit 0
+fi
+exit 1
+`,
+    )
+    fs.chmodSync(path.join(bin, "npm"), 0o755)
+    const originalPath = process.env.PATH
+    const originalTty = process.stdin.isTTY
+    process.env.PATH = `${bin}${path.delimiter}${originalPath ?? ""}`
+    Object.defineProperty(process.stdin, "isTTY", {
+      value: true,
+      configurable: true,
+    })
+    const config = parseReleaseConfig({
+      stamp: [{ type: "packageJson", path: "package.json" }],
+      deploy: [
+        {
+          id: "npm",
+          command: "npm publish --registry https://registry.npmjs.org/",
+          when: { versionBumped: true },
+        },
+      ],
+    })
+
+    try {
+      await runPipeline({
+        cwd,
+        config,
+        bump: "patch",
+        channel: "prod",
+        skipGit: true,
+        allowDirty: true,
+      })
+    } finally {
+      process.env.PATH = originalPath
+      Object.defineProperty(process.stdin, "isTTY", {
+        value: originalTty,
+        configurable: true,
+      })
+    }
+
+    expect(fs.readFileSync(path.join(cwd, "published"), "utf8").trim()).toBe(
+      "published",
+    )
+  })
+
   it("restores stamps when a deploy hook fails", async () => {
     const cwd = makeProject()
     const config = parseReleaseConfig({

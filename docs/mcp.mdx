@@ -38,7 +38,7 @@ After a global install you can use the dedicated bin instead:
 
 | Tool | Purpose |
 | --- | --- |
-| `inspect_project` | Detect stamps, monorepo layout, scripts, package manager |
+| `inspect_project` | Detect stamps, monorepo layout, scripts, package manager, Pulumi projects |
 | `suggest_config` | Propose a config from inspection + answers |
 | `validate_config` | Zod-validate inline JSON or a file under the project root |
 | `write_config` | Write `releasekit.config.json` (`force` required to overwrite) |
@@ -55,7 +55,7 @@ After a global install you can use the dedicated bin instead:
 
 Tools only read and write under the resolved project root. `write_config` never
 overwrites without `force: true`. The MCP does not run `release` or
-`npm publish`.
+`npm publish` or `pulumi up`.
 
 Handler and server exports are documented in the
 [TypeDoc API reference](https://jeremydavidson.github.io/release-kit/).

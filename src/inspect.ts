@@ -8,6 +8,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
 import path from "node:path"
 
 import { detectInitHints, type InitHints } from "./init.js"
+import type { DetectedPulumiProject } from "./pulumi.js"
 
 /** Detected Node package manager for a project root. */
 export type PackageManager = "npm" | "yarn" | "pnpm" | "bun"
@@ -38,6 +39,7 @@ export type ProjectInspection = InitHints & {
   monorepo: MonorepoInfo
   suggestedQualityGate?: string
   suggestedDeployCommand?: string
+  pulumiProjects: DetectedPulumiProject[]
 }
 
 /** Read root `package.json`, or null if missing / invalid. @internal */
@@ -201,5 +203,6 @@ export function inspectProject(rootDir: string): ProjectInspection {
     monorepo,
     suggestedQualityGate,
     suggestedDeployCommand,
+    pulumiProjects: hints.pulumiProjects,
   }
 }

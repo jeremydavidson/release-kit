@@ -59,6 +59,24 @@ describe("inspectProject", () => {
     expect(inspection.suggestedDeployCommand).toBe("yarn deploy")
     expect(inspection.versionGatePaths).toContain("src")
     expect(inspection.versionGatePaths).toContain("packages")
+    expect(inspection.pulumiProjects).toEqual([])
+  })
+
+  it("detects nested Pulumi projects for init deploy defaults", () => {
+    const root = makeRoot()
+    fs.writeFileSync(path.join(root, "package.json"), JSON.stringify({ name: "x" }))
+    fs.mkdirSync(path.join(root, "packages/infra"), { recursive: true })
+    fs.writeFileSync(
+      path.join(root, "packages/infra/Pulumi.yaml"),
+      "name: nested-infra\nruntime: nodejs\n",
+    )
+    fs.writeFileSync(
+      path.join(root, "packages/infra/Pulumi.dev.yaml"),
+      "config: {}\n",
+    )
+    expect(inspectProject(root).pulumiProjects).toEqual([
+      { dir: "packages/infra", name: "nested-infra", stacks: ["dev"] },
+    ])
   })
 
   it("prefers pnpm when pnpm-lock and workspace file exist", () => {

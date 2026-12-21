@@ -145,9 +145,16 @@ export {
   type DetectedStampOption,
   type InitAnswers,
   type InitDeployChoice,
+  type InitDeploySelection,
   type InitHints,
   type WriteInitConfigOptions,
 } from "./init.js"
+
+export {
+  buildPulumiDeployHooks,
+  detectPulumiProjects,
+  type DetectedPulumiProject,
+} from "./pulumi.js"
 
 export {
   detectMonorepo,

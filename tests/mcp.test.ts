@@ -74,6 +74,34 @@ describe("MCP handlers", () => {
     expect(validation.ok).toBe(true)
   })
 
+  it("suggests Pulumi deploy hooks when a project is detected", () => {
+    const root = makeRoot()
+    fs.writeFileSync(
+      path.join(root, "package.json"),
+      JSON.stringify({ name: "demo", version: "0.1.0" }),
+    )
+    fs.mkdirSync(path.join(root, "infra"), { recursive: true })
+    fs.writeFileSync(
+      path.join(root, "infra/Pulumi.yaml"),
+      "name: demo-infra\nruntime: nodejs\n",
+    )
+    fs.writeFileSync(path.join(root, "infra/Pulumi.dev.yaml"), "config: {}\n")
+
+    const suggested = handleSuggestConfig({ root })
+    expect(suggested.isError).toBeUndefined()
+    const body = JSON.parse(suggested.content[0]!.text) as {
+      config: { deploy: Array<{ id: string }> }
+      inspection: { pulumiProjects: Array<{ dir: string }> }
+    }
+    expect(body.inspection.pulumiProjects).toEqual([
+      { dir: "infra", name: "demo-infra", stacks: ["dev"] },
+    ])
+    expect(body.config.deploy.map((hook) => hook.id)).toEqual([
+      "pulumi-up-infra-dev",
+      "pulumi-destroy-infra-dev",
+    ])
+  })
+
   it("writes config and refuses overwrite without force", () => {
     const root = makeRoot()
     const config = {

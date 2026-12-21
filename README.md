@@ -32,7 +32,9 @@ release-kit init
 ```
 
 `init` prompts for the project folder (default cwd), detects common version
-files, and writes `releasekit.config.json`.
+files and Pulumi projects, and writes `releasekit.config.json`. When Pulumi
+projects are found, init defaults to `pulumi up` / `pulumi destroy` deploy
+hooks, which can be combined with npm publish.
 
 ### MCP (LLM-assisted setup)
 

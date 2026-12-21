@@ -24,10 +24,11 @@ import {
 import { resolvePromptStatus } from "../prompt.js"
 import {
   buildInitConfig,
+  defaultDeployFromInspection,
   defaultStampsFromHints,
   writeReleasekitConfig,
   type InitAnswers,
-  type InitDeployChoice,
+  type InitDeploySelection,
 } from "../init.js"
 import { inspectProject, resolveWithinRoot } from "../inspect.js"
 import {
@@ -43,7 +44,7 @@ export type SuggestConfigInput = {
   qualityGate?: string
   versionGatePaths?: string[]
   stamps?: InitAnswers["stamps"]
-  deploy?: InitDeployChoice
+  deploy?: InitDeploySelection
 }
 
 /**
@@ -98,15 +99,8 @@ export function handleSuggestConfig(input: SuggestConfigInput = {}) {
   try {
     const root = path.resolve(input.root ?? process.cwd())
     const inspection = inspectProject(root)
-    const deploy: InitDeployChoice =
-      input.deploy
-      ?? (inspection.suggestedDeployCommand
-        ? {
-            kind: "custom",
-            id: "deploy",
-            command: inspection.suggestedDeployCommand,
-          }
-        : { kind: "none" })
+    const deploy: InitDeploySelection =
+      input.deploy ?? defaultDeployFromInspection(inspection)
 
     const answers: InitAnswers = {
       root,
@@ -126,7 +120,11 @@ export function handleSuggestConfig(input: SuggestConfigInput = {}) {
       answers.enableBuildInfo
         ? `Build-info gating on: ${(answers.versionGatePaths ?? []).join(", ") || "src"}`
         : "Build-info gating off",
-      `Deploy: ${answers.deploy.kind}`,
+      `Deploy: ${
+        Array.isArray(answers.deploy)
+          ? answers.deploy.map((choice) => choice.kind).join(", ")
+          : answers.deploy.kind
+      }`,
       answers.qualityGate
         ? `Quality gate: ${answers.qualityGate}`
         : "No quality gate",

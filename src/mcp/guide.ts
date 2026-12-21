@@ -30,7 +30,7 @@ const GUIDE: Record<InitGuideStage, { ask: string; nextTools: string[] }> = {
     nextTools: ["suggest_config"],
   },
   deploy: {
-    ask: "Offer deploy choices: none, npm publish (versionBumped), or a custom command. Prefer suggestedDeployCommand / packageManager from inspect_project for command spelling. Quality gate can use suggestedQualityGate.",
+    ask: "Offer deploy choices: none, npm publish (versionBumped), Pulumi up/destroy when inspect_project.pulumiProjects is non-empty, or a custom command. Pulumi can be combined with npm publish. Destroy hooks are gated on --destroy. Prefer detected Pulumi projects over a generic deploy script. Quality gate can use suggestedQualityGate.",
     nextTools: ["suggest_config", "validate_config"],
   },
   next_steps: {
@@ -85,7 +85,7 @@ export const INIT_CHECKLIST_TEXT = `# release-kit init checklist
 1. choose_root — confirm project folder
 2. stamps — pick version files to stamp
 3. version_gate — optional build-info + content hash paths
-4. deploy — none / npm publish / custom (+ optional quality gate)
+4. deploy — none / npm publish / Pulumi up+destroy / custom (+ optional quality gate)
 5. next_steps — validate, write releasekit.config.json, status + dry-run release
 
 Use MCP tools: inspect_project → suggest_config → validate_config → write_config.

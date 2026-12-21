@@ -13,6 +13,11 @@ import {
   type DeployHook,
   type ReleaseConfigInput,
 } from "./config.js"
+import {
+  buildPulumiDeployHooks,
+  detectPulumiProjects,
+  type DetectedPulumiProject,
+} from "./pulumi.js"
 import type { StampTarget } from "./stamp.js"
 
 /** Preferred on-disk config filename written by init. */
@@ -45,12 +50,14 @@ export type InitHints = {
   stampOptions: DetectedStampOption[]
   versionGatePaths: string[]
   hasPackageJson: boolean
+  pulumiProjects: DetectedPulumiProject[]
 }
 
 /** Deploy hook choice collected by init or MCP `suggest_config`. */
 export type InitDeployChoice =
   | { kind: "none" }
   | { kind: "npm" }
+  | { kind: "pulumi" }
   | {
       kind: "custom"
       id: string
@@ -58,13 +65,16 @@ export type InitDeployChoice =
       flag?: string
     }
 
+/** One deploy choice or a combination such as npm publish plus Pulumi. */
+export type InitDeploySelection = InitDeployChoice | InitDeployChoice[]
+
 /** Answers that {@link buildInitConfig} turns into a config object. */
 export type InitAnswers = {
   root: string
   stamps: StampTarget[]
   padPatch: boolean
   enableBuildInfo: boolean
-  deploy: InitDeployChoice
+  deploy: InitDeploySelection
   qualityGate?: string
   versionGatePaths?: string[]
 }
@@ -166,7 +176,40 @@ export function detectInitHints(rootDir: string): InitHints {
     stampOptions,
     versionGatePaths,
     hasPackageJson,
+    pulumiProjects: detectPulumiProjects(root),
   }
+}
+
+/** Flatten init deploy answers to a list of non-none choices. */
+export function normalizeDeployChoices(
+  deploy: InitDeploySelection,
+): InitDeployChoice[] {
+  const choices = Array.isArray(deploy) ? deploy : [deploy]
+  return choices.filter((choice) => choice.kind !== "none")
+}
+
+/**
+ * Default deploy selection from inspection: Pulumi when detected, otherwise a
+ * package deploy script, otherwise none. npm publish stays opt-in.
+ */
+export function defaultDeployFromInspection(input: {
+  pulumiProjects: readonly DetectedPulumiProject[]
+  suggestedDeployCommand?: string
+}): InitDeploySelection {
+  const choices: InitDeployChoice[] = []
+  if (input.pulumiProjects.length > 0) {
+    choices.push({ kind: "pulumi" })
+  } else if (input.suggestedDeployCommand) {
+    choices.push({
+      kind: "custom",
+      id: "deploy",
+      command: input.suggestedDeployCommand,
+    })
+  }
+  if (choices.length === 0) {
+    return { kind: "none" }
+  }
+  return choices.length === 1 ? choices[0]! : choices
 }
 
 /**
@@ -232,20 +275,22 @@ export function buildInitConfig(answers: InitAnswers): ReleaseConfigInput {
   }
 
   const deploy: DeployHook[] = []
-  if (answers.deploy.kind === "npm") {
-    deploy.push({
-      id: "npm",
-      command: "npm publish --registry https://registry.npmjs.org/",
-      when: { versionBumped: true },
-    })
-  } else if (answers.deploy.kind === "custom") {
-    deploy.push({
-      id: answers.deploy.id,
-      command: answers.deploy.command,
-      ...(answers.deploy.flag
-        ? { when: { flag: answers.deploy.flag } }
-        : {}),
-    })
+  for (const choice of normalizeDeployChoices(answers.deploy)) {
+    if (choice.kind === "npm") {
+      deploy.push({
+        id: "npm",
+        command: "npm publish --registry https://registry.npmjs.org/",
+        when: { versionBumped: true },
+      })
+    } else if (choice.kind === "pulumi") {
+      deploy.push(...buildPulumiDeployHooks(detectPulumiProjects(answers.root)))
+    } else if (choice.kind === "custom") {
+      deploy.push({
+        id: choice.id,
+        command: choice.command,
+        ...(choice.flag ? { when: { flag: choice.flag } } : {}),
+      })
+    }
   }
   if (deploy.length > 0) {
     config.deploy = deploy

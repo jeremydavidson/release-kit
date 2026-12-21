@@ -75,12 +75,17 @@ const stampTargetSchema = z.discriminatedUnion("type", [
 const deployChoiceSchema = z.union([
   z.object({ kind: z.literal("none") }),
   z.object({ kind: z.literal("npm") }),
+  z.object({ kind: z.literal("pulumi") }),
   z.object({
     kind: z.literal("custom"),
     id: z.string(),
     command: z.string(),
     flag: z.string().optional(),
   }),
+])
+const deploySelectionSchema = z.union([
+  deployChoiceSchema,
+  z.array(deployChoiceSchema),
 ])
 
 /**
@@ -120,7 +125,7 @@ export function createReleaseKitMcpServer(): McpServer {
     {
       title: "Inspect project",
       description:
-        "Introspect a project folder for release-kit stamp targets, monorepo layout, scripts, and package manager.",
+        "Introspect a project folder for release-kit stamp targets, monorepo layout, scripts, package manager, and Pulumi projects.",
       inputSchema: {
         root: z.string().optional().describe("Project root (default: cwd)"),
       },
@@ -141,7 +146,7 @@ export function createReleaseKitMcpServer(): McpServer {
         qualityGate: z.string().optional(),
         versionGatePaths: z.array(z.string()).optional(),
         stamps: z.array(stampTargetSchema).optional(),
-        deploy: deployChoiceSchema.optional(),
+        deploy: deploySelectionSchema.optional(),
       },
     },
     async (args) => handleSuggestConfig(args),

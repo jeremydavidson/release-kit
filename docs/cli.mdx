@@ -17,9 +17,12 @@ release-kit init --force --dry-run
 ```
 
 `init` asks for the project folder (default: cwd), detects common stamp targets
-(`package.json`, version JSON, Expo `app.json`, `src/version.ts`), then prompts
-for pad-patch style, build-info / versionGate, deploy hooks, and an optional
-quality gate. Use `-y` for detected defaults, `--force` to overwrite, and
+(`package.json`, version JSON, Expo `app.json`, `src/version.ts`) and Pulumi
+projects (`Pulumi.yaml` under `infra/`, `packages/infra/`, or other folders),
+then prompts for pad-patch style, build-info / versionGate, deploy hooks, and
+an optional quality gate. Detected Pulumi projects default to `pulumi up` hooks
+plus `--destroy`-gated `pulumi destroy` hooks, and those can be combined with
+npm publish. Use `-y` for detected defaults, `--force` to overwrite, and
 `--dry-run` to print JSON without writing.
 
 ## `mcp`

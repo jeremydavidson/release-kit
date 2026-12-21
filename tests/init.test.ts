@@ -7,6 +7,7 @@ import { parseReleaseConfig } from "../src/config.js"
 import {
   buildDefaultInitAnswers,
   buildInitConfig,
+  defaultDeployFromInspection,
   detectInitHints,
   writeReleasekitConfig,
 } from "../src/init.js"
@@ -54,6 +55,7 @@ describe("detectInitHints", () => {
     ])
     expect(hints.versionGatePaths).toEqual(["src", "packages"])
     expect(hints.existingConfigPath).toBeNull()
+    expect(hints.pulumiProjects).toEqual([])
   })
 
   it("reports an existing releasekit.config.json", () => {
@@ -105,6 +107,34 @@ describe("buildInitConfig", () => {
     expect(config.qualityGate).toBe("yarn test")
     expect(() => parseReleaseConfig(config)).not.toThrow()
   })
+
+  it("adds Pulumi hooks alongside npm publish", () => {
+    const root = makeRoot()
+    fs.mkdirSync(path.join(root, "infra"), { recursive: true })
+    fs.writeFileSync(
+      path.join(root, "infra/Pulumi.yaml"),
+      "name: demo-infra\nruntime: nodejs\n",
+    )
+    fs.writeFileSync(path.join(root, "infra/Pulumi.prod.yaml"), "config: {}\n")
+    const config = buildInitConfig({
+      root,
+      stamps: [{ type: "packageJson", path: "package.json" }],
+      padPatch: false,
+      enableBuildInfo: false,
+      deploy: [{ kind: "npm" }, { kind: "pulumi" }],
+    })
+    expect(config.deploy?.map((hook) => hook.id)).toEqual([
+      "npm",
+      "pulumi-up-infra-prod",
+      "pulumi-destroy-infra-prod",
+    ])
+    expect(config.deploy?.[1]).toMatchObject({
+      command: "pulumi up --yes --stack prod",
+      cwd: "infra",
+      when: { channel: "prod" },
+    })
+    expect(() => parseReleaseConfig(config)).not.toThrow()
+  })
 })
 
 describe("init defaults from inspection", () => {
@@ -122,6 +152,7 @@ describe("init defaults from inspection", () => {
     const inspection = inspectProject(root)
     expect(inspection.suggestedQualityGate).toBe("yarn test")
     expect(inspection.suggestedDeployCommand).toBe("yarn deploy")
+    expect(inspection.pulumiProjects).toEqual([])
 
     const answers = {
       ...buildDefaultInitAnswers(inspection),
@@ -137,6 +168,15 @@ describe("init defaults from inspection", () => {
     expect(config.deploy).toEqual([
       { id: "deploy", command: "yarn deploy" },
     ])
+  })
+
+  it("prefers detected Pulumi projects over a package deploy script", () => {
+    expect(
+      defaultDeployFromInspection({
+        pulumiProjects: [{ dir: "infra", name: "demo", stacks: ["prod"] }],
+        suggestedDeployCommand: "yarn deploy",
+      }),
+    ).toEqual({ kind: "pulumi" })
   })
 })
 

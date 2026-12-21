@@ -21,9 +21,11 @@ import {
 import {
   buildDefaultInitAnswers,
   buildInitConfig,
+  defaultDeployFromInspection,
   writeReleasekitConfig,
   type InitAnswers,
   type InitDeployChoice,
+  type InitDeploySelection,
 } from "./init.js"
 import { inspectProject, type ProjectInspection } from "./inspect.js"
 import { runPipeline } from "./pipeline.js"
@@ -478,13 +480,7 @@ function answersFromInspection(inspection: ProjectInspection): InitAnswers {
   return {
     ...base,
     qualityGate: inspection.suggestedQualityGate,
-    deploy: inspection.suggestedDeployCommand
-      ? {
-          kind: "custom",
-          id: "deploy",
-          command: inspection.suggestedDeployCommand,
-        }
-      : { kind: "none" },
+    deploy: defaultDeployFromInspection(inspection),
   }
 }
 
@@ -555,24 +551,49 @@ async function promptInitAnswers(
     versionGatePaths = gateValues as string[]
   }
 
-  const deployKind = await p.select({
-    message: "Add a deploy hook?",
-    options: [
-      { value: "none", label: "None" },
-      {
-        value: "npm",
-        label: "npm publish (only when version bumps)",
-      },
-      { value: "custom", label: "Custom command" },
-    ],
-    initialValue: inspection.suggestedDeployCommand ? "custom" : "none",
+  const deployOptions = [
+    {
+      value: "npm",
+      label: "npm publish (only when version bumps)",
+    },
+    ...(inspection.pulumiProjects.length > 0
+      ? [
+          {
+            value: "pulumi",
+            label:
+              "Pulumi up/destroy (" +
+              inspection.pulumiProjects
+                .map((project) => project.dir)
+                .join(", ") +
+              ")",
+          },
+        ]
+      : []),
+    { value: "custom", label: "Custom command" },
+  ]
+  const defaultDeploy = defaultDeployFromInspection(inspection)
+  const defaultDeployKinds = (
+    Array.isArray(defaultDeploy) ? defaultDeploy : [defaultDeploy]
+  )
+    .map((choice) => choice.kind)
+    .filter((kind) => kind !== "none")
+  const deployKinds = await p.multiselect({
+    message: "Add deploy hooks?",
+    options: deployOptions,
+    initialValues: defaultDeployKinds,
+    required: false,
   })
-  cancelIfNeeded(deployKind)
+  cancelIfNeeded(deployKinds)
 
-  let deploy: InitDeployChoice = { kind: "none" }
-  if (deployKind === "npm") {
-    deploy = { kind: "npm" }
-  } else if (deployKind === "custom") {
+  const selectedKinds = deployKinds as string[]
+  const deployChoices: InitDeployChoice[] = []
+  if (selectedKinds.includes("npm")) {
+    deployChoices.push({ kind: "npm" })
+  }
+  if (selectedKinds.includes("pulumi")) {
+    deployChoices.push({ kind: "pulumi" })
+  }
+  if (selectedKinds.includes("custom")) {
     const id = await p.text({
       message: "Deploy hook id",
       placeholder: "deploy",
@@ -592,13 +613,19 @@ async function promptInitAnswers(
       placeholder: "aws",
     })
     cancelIfNeeded(flag)
-    deploy = {
+    deployChoices.push({
       kind: "custom",
       id: String(id).trim() || "deploy",
       command: String(command).trim(),
       ...(String(flag).trim() ? { flag: String(flag).trim() } : {}),
-    }
+    })
   }
+  const deploy: InitDeploySelection =
+    deployChoices.length === 0
+      ? { kind: "none" }
+      : deployChoices.length === 1
+        ? deployChoices[0]!
+        : deployChoices
 
   const qualityGate = await p.text({
     message: "Optional quality gate command (empty = skip)",
@@ -655,6 +682,19 @@ async function cmdInit(opts: {
           (inspection.monorepo.packageDirs.length > 0
             ? ` (${inspection.monorepo.packageDirs.join(", ")})`
             : ""),
+      ),
+    )
+  }
+  if (inspection.pulumiProjects.length > 0) {
+    console.log(
+      pc.dim(
+        `Pulumi: ${inspection.pulumiProjects
+          .map((project) =>
+            project.stacks.length > 0
+              ? `${project.dir} [${project.stacks.join(", ")}]`
+              : project.dir,
+          )
+          .join("; ")}`,
       ),
     )
   }

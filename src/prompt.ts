@@ -12,8 +12,7 @@ import {
   isMultiProject,
   loadReleaseConfig,
   projectRootFor,
-  resolveProjects,
-  selectMultiProjectStatusTargets,
+  selectDeployStatusTargets,
   type ProjectConfig,
   type ReleaseConfig,
   type VersionGateConfig,
@@ -75,11 +74,7 @@ export async function resolvePromptStatus(cwd: string): Promise<ReleaseStatus> {
     }
     const configDir = path.dirname(configPath)
     if (isMultiProject(config)) {
-      const targets = selectMultiProjectStatusTargets(
-        configDir,
-        cwd,
-        resolveProjects(config),
-      )
+      const targets = selectDeployStatusTargets(config, configDir, cwd)
       const statuses = targets.map((project) =>
         getReleaseStatus(projectRootFor(configDir, project), statusOptionsFor(config, project)),
       )

@@ -30,4 +30,6 @@ release-kit prompt snippet --shell zsh >> ~/.zshrc
 
 The prompt calls `release-kit prompt` on each render. It walks upward from the
 current directory to find configuration, shows `[in-sync]` or `[need-rel+N]`,
-and aggregates child repository status in multi-project workspaces.
+and aggregates child repository status in multi-project workspaces. Git-only
+companion checkouts stay out of that parent aggregate, so a product deploy can
+clear `need-rel` even when a companion still has commits since its own tag.

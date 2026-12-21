@@ -122,4 +122,88 @@ describe("resolvePromptStatus", () => {
       fs.rmSync(root, { recursive: true, force: true })
     }
   })
+
+  it("ignores git-only companions after a product build-info deploy", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "release-kit-ws-gitonly-"))
+    const product = path.join(root, "app")
+    const companion = path.join(root, "action")
+    const git = (cwd: string, args: string[]): void => {
+      execFileSync("git", args, { cwd, stdio: "pipe" })
+    }
+    const initRepo = (cwd: string): void => {
+      fs.mkdirSync(cwd, { recursive: true })
+      git(cwd, ["init"])
+      git(cwd, ["config", "user.email", "test@example.com"])
+      git(cwd, ["config", "user.name", "Test"])
+    }
+
+    initRepo(root)
+    fs.writeFileSync(path.join(root, "README.md"), "# parent\n")
+    git(root, ["add", "README.md"])
+    git(root, ["commit", "-m", "chore: parent"])
+
+    initRepo(product)
+    fs.writeFileSync(path.join(product, "package.json"), "{\"version\":\"1.0.0\"}\n")
+    fs.writeFileSync(
+      path.join(product, "build-info.json"),
+      `${JSON.stringify({
+        version: "1.0.0",
+        build: 2,
+        builtAt: "2026-12-21T00:00:00.000Z",
+        contentHash: "sha256:abc",
+        gitSha: "pending",
+      })}\n`,
+    )
+    git(product, ["add", "package.json", "build-info.json"])
+    git(product, ["commit", "-m", "chore: build 2 (1.0.0)"])
+    git(product, ["tag", "v1.0.0"])
+
+    initRepo(companion)
+    fs.writeFileSync(path.join(companion, "README.md"), "# action\n")
+    git(companion, ["add", "README.md"])
+    git(companion, ["commit", "-m", "feat: marketplace action"])
+    git(companion, ["tag", "v1"])
+    fs.writeFileSync(path.join(companion, "README.md"), "# action updated\n")
+    git(companion, ["add", "README.md"])
+    git(companion, ["commit", "-m", "docs: readme"])
+
+    fs.writeFileSync(
+      path.join(root, "release.config.json"),
+      JSON.stringify({
+        projects: [
+          {
+            id: "app",
+            cwd: "app",
+            stamp: [{ type: "packageJson", path: "package.json" }],
+            buildInfo: { enabled: true, path: "build-info.json" },
+          },
+          {
+            id: "action",
+            cwd: "action",
+            stamp: [],
+            deploy: [],
+            buildInfo: { enabled: false },
+          },
+          {
+            id: "workspace",
+            cwd: ".",
+            stamp: [],
+            deploy: [],
+            buildInfo: { enabled: false },
+          },
+        ],
+      }),
+    )
+
+    try {
+      const rootStatus = await resolvePromptStatus(root)
+      expect(formatStatusLine(rootStatus)).toBe("in-sync")
+      expect(formatPromptStatus(rootStatus, "plain")).toBe("[in-sync]")
+
+      const companionStatus = await resolvePromptStatus(companion)
+      expect(formatStatusLine(companionStatus)).toBe("need-rel+1")
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true })
+    }
+  })
 })

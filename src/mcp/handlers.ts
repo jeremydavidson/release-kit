@@ -8,14 +8,20 @@ import { existsSync, readFileSync } from "node:fs"
 import path from "node:path"
 
 import {
+  isMultiProject,
+  loadReleaseConfig,
   parseReleaseConfig,
+  projectRootFor,
+  selectDeployStatusTargets,
   type ReleaseConfigInput,
 } from "../config.js"
 import {
   aggregateReleaseStatuses,
+  formatStatusLine,
   getReleaseStatus,
   isWorkingTreeDirty,
 } from "../git.js"
+import { resolvePromptStatus } from "../prompt.js"
 import {
   buildInitConfig,
   defaultStampsFromHints,
@@ -201,9 +207,6 @@ export function handleWriteConfig(input: {
 export async function handleGetReleaseStatus(input: { root?: string } = {}) {
   try {
     const root = path.resolve(input.root ?? process.cwd())
-    const { loadReleaseConfig, isMultiProject, resolveProjects } =
-      await import("../config.js")
-    const { formatStatusLine } = await import("../git.js")
     const { config, path: configPath } = await loadReleaseConfig(root)
     if (!configPath) {
       const status = getReleaseStatus(root)
@@ -218,12 +221,9 @@ export async function handleGetReleaseStatus(input: { root?: string } = {}) {
 
     const configDir = path.dirname(configPath)
     if (isMultiProject(config)) {
-      const projects = resolveProjects(config)
-      const statuses = projects.map((project) => {
-        const projectRoot = path.isAbsolute(project.cwd)
-          ? project.cwd
-          : path.join(configDir, project.cwd)
-        return getReleaseStatus(projectRoot, {
+      const projects = selectDeployStatusTargets(config, configDir, root)
+      const statuses = projects.map((project) =>
+        getReleaseStatus(projectRootFor(configDir, project), {
           buildInfoEnabled:
             project.buildInfo?.enabled ?? config.buildInfo.enabled,
           buildInfoPath: project.buildInfo?.path ?? config.buildInfo.path,
@@ -231,9 +231,12 @@ export async function handleGetReleaseStatus(input: { root?: string } = {}) {
             paths: project.versionGate?.paths ?? config.versionGate.paths,
             ignore: project.versionGate?.ignore ?? config.versionGate.ignore,
           },
-        })
-      })
-      const aggregate = aggregateReleaseStatuses(statuses)
+        }),
+      )
+      const aggregate =
+        statuses.length === 1
+          ? statuses[0]!
+          : aggregateReleaseStatuses(statuses)
       return jsonResult({
         mode: "multi",
         configPath,
@@ -244,11 +247,7 @@ export async function handleGetReleaseStatus(input: { root?: string } = {}) {
       })
     }
 
-    const status = getReleaseStatus(root, {
-      buildInfoEnabled: config.buildInfo.enabled,
-      buildInfoPath: config.buildInfo.path,
-      versionGate: config.versionGate,
-    })
+    const status = await resolvePromptStatus(root)
     return jsonResult({
       mode: "single",
       configPath,

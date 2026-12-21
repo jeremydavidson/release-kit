@@ -375,6 +375,52 @@ export function selectMultiProjectStatusTargets(
 }
 
 /**
+ * Git-only companions stamp nothing and skip deploy/build-info. Workspace
+ * releases still commit those checkouts, but their commits-since-tag state
+ * must not keep the parent prompt on `need-rel` after a product deploy.
+ *
+ * @param config - Fully defaulted release config.
+ * @param project - Multi-project entry.
+ */
+export function isGitOnlyCompanionProject(
+  config: ReleaseConfig,
+  project: ProjectConfig,
+): boolean {
+  const stamp = project.stamp ?? config.stamp
+  const deploy = project.deploy ?? config.deploy
+  const buildInfoEnabled =
+    project.buildInfo?.enabled ?? config.buildInfo.enabled
+  return stamp.length === 0 && deploy.length === 0 && !buildInfoEnabled
+}
+
+/**
+ * Status targets for `cwd`, dropping git-only companions from a parent
+ * aggregate. A cwd inside a companion checkout still reports that project.
+ *
+ * @param config - Fully defaulted release config.
+ * @param configDir - Directory that contains the release config.
+ * @param cwd - Current working directory.
+ */
+export function selectDeployStatusTargets(
+  config: ReleaseConfig,
+  configDir: string,
+  cwd: string,
+): ProjectConfig[] {
+  const targets = selectMultiProjectStatusTargets(
+    configDir,
+    cwd,
+    resolveProjects(config),
+  )
+  if (targets.length <= 1) {
+    return targets
+  }
+  const deployTargets = targets.filter(
+    (project) => !isGitOnlyCompanionProject(config, project),
+  )
+  return deployTargets.length > 0 ? deployTargets : targets
+}
+
+/**
  * Whether this channel should stamp prerelease (`x.y.z-beta.N`) versions.
  *
  * Prerelease ids are only stamped on a known non-stable branch. `main` /

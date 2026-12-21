@@ -269,7 +269,10 @@ release-kit prompt snippet --shell zsh >> ~/.zshrc
 ```
 
 The CLI computes status from the current directory and aggregates multi-project
-workspaces. Existing users sourcing `shell/release-prompt.zsh` keep working; it
+workspaces. Git-only companion checkouts (empty stamp/deploy, `buildInfo`
+disabled) stay out of the parent aggregate so a product deploy can return the
+workspace prompt to `in-sync`. `cd` into a companion still reports that
+checkout. Existing users sourcing `shell/release-prompt.zsh` keep working; it
 now delegates to `release-kit prompt`.
 
 ### Safety notes (git)

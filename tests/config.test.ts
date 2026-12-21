@@ -3,10 +3,12 @@ import { describe, expect, it } from "vitest"
 import {
   channelAllowsBranch,
   channelUsesPrerelease,
+  isGitOnlyCompanionProject,
   isNonMainDevRelease,
   isMultiProject,
   parseReleaseConfig,
   resolveProjects,
+  selectDeployStatusTargets,
   selectMultiProjectStatusTargets,
 } from "../src/config.js"
 
@@ -153,5 +155,63 @@ describe("selectMultiProjectStatusTargets", () => {
         projects,
       ).map((project) => project.id),
     ).toEqual(["limetry"])
+  })
+})
+
+describe("selectDeployStatusTargets", () => {
+  const configDir = "/tmp/workspace"
+  const config = parseReleaseConfig({
+    projects: [
+      {
+        id: "limetry",
+        cwd: "limetry",
+        stamp: [{ type: "packageJson", path: "package.json" }],
+        buildInfo: { enabled: true },
+      },
+      {
+        id: "limetry-enterprise",
+        cwd: "limetry-enterprise",
+        stamp: [{ type: "packageJson", path: "package.json" }],
+        buildInfo: { enabled: true },
+      },
+      {
+        id: "limetry-ci",
+        cwd: "limetry-ci",
+        stamp: [],
+        deploy: [],
+        buildInfo: { enabled: false },
+      },
+      {
+        id: "limetry-workspace",
+        cwd: ".",
+        stamp: [],
+        deploy: [],
+        buildInfo: { enabled: false },
+      },
+    ],
+  })
+  const projects = config.projects!
+
+  it("detects git-only companion checkouts", () => {
+    expect(isGitOnlyCompanionProject(config, projects[0]!)).toBe(false)
+    expect(isGitOnlyCompanionProject(config, projects[2]!)).toBe(true)
+  })
+
+  it("drops git-only companions from the workspace-root aggregate", () => {
+    expect(
+      selectDeployStatusTargets(config, configDir, configDir).map(
+        (project) => project.id,
+      ),
+    ).toEqual(["limetry", "limetry-enterprise"])
+  })
+
+  it("still reports a git-only companion when that checkout is cwd", () => {
+    expect(
+      selectDeployStatusTargets(
+        config,
+        configDir,
+        `${configDir}/limetry-ci`,
+      ).map((project) => project.id),
+    ).toEqual(["limetry-ci"])
   })
 })

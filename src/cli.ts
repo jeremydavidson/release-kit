@@ -12,24 +12,11 @@ import { createRequire } from "node:module"
 import path from "node:path"
 import { createInterface } from "node:readline"
 
+import { loadReleaseConfig } from "./config.js"
 import {
-  isMultiProject,
-  loadReleaseConfig,
-  projectRootFor,
-  resolveProjects,
-  selectMultiProjectStatusTargets,
-  type ProjectConfig,
-  type ReleaseConfig,
-  type VersionGateConfig,
-} from "./config.js"
-import {
-  aggregateReleaseStatuses,
   formatStatusLine,
-  getReleaseStatus,
   isWorkingTreeDirty,
   requireCurrentBranch,
-  type ReleaseStatus,
-  type ReleaseStatusOptions,
 } from "./git.js"
 import {
   buildDefaultInitAnswers,
@@ -419,71 +406,12 @@ async function cmdSync(opts: {
   p.outro(pc.green(`Stamped ${result.version}`))
 }
 
-/**
- * Map config (and optional project overlay) to {@link getReleaseStatus} options.
- *
- * @internal
- */
-function statusOptionsFor(
-  config: ReleaseConfig,
-  project?: ProjectConfig,
-): ReleaseStatusOptions {
-  const buildInfo = {
-    enabled: project?.buildInfo?.enabled ?? config.buildInfo.enabled,
-    path: project?.buildInfo?.path ?? config.buildInfo.path,
-  }
-  const versionGate: VersionGateConfig = {
-    paths: project?.versionGate?.paths ?? config.versionGate.paths,
-    ignore: project?.versionGate?.ignore ?? config.versionGate.ignore,
-  }
-  return {
-    buildInfoEnabled: buildInfo.enabled,
-    buildInfoPath: buildInfo.path,
-    versionGate,
-  }
-}
-
-/**
- * Status for prompts/CLI: multi-project aware when a config is found.
- *
- * @internal
- */
-async function resolveConfiguredStatus(cwd: string): Promise<ReleaseStatus> {
-  try {
-    const { config, path: configPath } = await loadReleaseConfig(cwd)
-    if (!configPath) {
-      // No release-kit config in parents — fall back to commits-since-tag.
-      return getReleaseStatus(cwd)
-    }
-    const configDir = path.dirname(configPath)
-    if (isMultiProject(config)) {
-      const targets = selectMultiProjectStatusTargets(
-        configDir,
-        cwd,
-        resolveProjects(config),
-      )
-      const statuses = targets.map((project) =>
-        getReleaseStatus(
-          projectRootFor(configDir, project),
-          statusOptionsFor(config, project),
-        ),
-      )
-      return statuses.length === 1
-        ? statuses[0]!
-        : aggregateReleaseStatuses(statuses)
-    }
-    return getReleaseStatus(cwd, statusOptionsFor(config))
-  } catch {
-    return getReleaseStatus(cwd)
-  }
-}
-
 async function cmdStatus(opts: {
   cwd?: string
   json?: boolean
 }): Promise<void> {
   const cwd = path.resolve(opts.cwd ?? process.cwd())
-  const status = await resolveConfiguredStatus(cwd)
+  const status = await resolvePromptStatus(cwd)
   if (opts.json) {
     console.log(JSON.stringify(status, null, 2))
     return

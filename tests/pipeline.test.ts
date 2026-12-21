@@ -106,6 +106,7 @@ describe("resolveReleaseVersion", () => {
     })
     expect(resolution.version).toBe("1.0.018")
     expect(resolution.versionBumped).toBe(false)
+    expect(resolution.reusedReleasedVersion).toBe(true)
   })
 
   it("promotes an existing beta to production without another patch bump", () => {

@@ -193,10 +193,8 @@ async function cmdRelease(opts: {
   }
 
   if (isWorkingTreeDirty(cwd) && !opts.allowDirty && !opts.skipGit) {
-    console.warn(
-      pc.yellow(
-        "⚠️  Working tree has uncommitted changes. Release will refuse unless you pass --allow-dirty or --skip-git.",
-      ),
+    throw new Error(
+      "Working tree is dirty. Commit or stash first, or pass --allow-dirty / --skip-git.",
     )
   }
 
@@ -253,7 +251,11 @@ async function cmdRelease(opts: {
     )
   }
 
-  if (channel === "prod" && !resolution.versionBumped && !opts.version) {
+  if (
+    channel === "prod"
+    && resolution.reusedReleasedVersion === true
+    && !opts.version
+  ) {
     const proceed = await confirmPrompt(
       `Version ${resolution.version} was already released. Deploy it to prod without incrementing?`,
       Boolean(opts.yes),

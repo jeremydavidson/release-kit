@@ -110,6 +110,7 @@ export type VersionResolution = {
   versionBumped: boolean
   contentHash: string
   previous: BuildInfoDocument
+  reusedReleasedVersion?: boolean
 }
 
 /** Git bookkeeping for a project that finished stamp/commit before a later failure. @internal */
@@ -399,6 +400,7 @@ export function resolveVersionResolution(
       versionBumped: false,
       contentHash,
       previous,
+      reusedReleasedVersion: reuseReleasedStable,
     }
   }
 

@@ -149,6 +149,8 @@ function collectDeployFlags(argv: string[]): string[] {
           "increment",
           "write",
           "project",
+          "github-release",
+          "no-github-release",
         ].includes(name) &&
         !name.includes("=")
       ) {
@@ -171,6 +173,7 @@ async function cmdRelease(opts: {
   forceBump?: boolean
   cwd?: string
   version?: string
+  githubRelease?: boolean
 }): Promise<void> {
   const cwd = opts.cwd ?? process.cwd()
   const { config, path: configPath } = await loadReleaseConfig(cwd, opts.config)
@@ -275,6 +278,11 @@ async function cmdRelease(opts: {
     dryRun: opts.dryRun,
     allowDirty: opts.allowDirty,
     branch,
+    githubRelease: process.argv.includes("--no-github-release")
+      ? false
+      : process.argv.includes("--github-release")
+        ? true
+        : opts.githubRelease,
   })
 
   if (result.versionBumped) {
@@ -767,6 +775,8 @@ program
     "--force-bump",
     "Bump platform semver even when versionGate content hash matches",
   )
+  .option("--github-release", "Publish a signed GitHub Release after the tag")
+  .option("--no-github-release", "Skip GitHub Release publishing")
   .option("--cwd <dir>", "Working directory")
   .allowUnknownOption(true)
   .allowExcessArguments(true)

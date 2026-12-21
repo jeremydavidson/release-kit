@@ -76,6 +76,7 @@ export {
   type BuildInfoConfig,
   type ChannelConfig,
   type DeployHook,
+  type GithubReleaseConfigInput as ConfigGithubReleaseConfigInput,
   type ProjectConfig,
   type ReleaseConfig,
   type ReleaseConfigInput,
@@ -106,6 +107,18 @@ export {
   writeBuildInfo,
   type BuildInfoDocument,
 } from "./build-info.js"
+
+export {
+  createSignedGithubRelease,
+  deleteGithubRelease,
+  mergeGithubReleaseConfig,
+  resolveGithubReleaseConfig,
+  shouldPublishGithubRelease,
+  type CommandRunner,
+  type CreateSignedGithubReleaseInput,
+  type GithubReleaseConfig,
+  type GithubReleaseConfigInput,
+} from "./github-release.js"
 
 export {
   assertChannelBranch,

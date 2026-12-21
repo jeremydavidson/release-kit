@@ -156,9 +156,16 @@ Plain JSON at the repo root (preferred name **`releasekit.config.json`**):
     "rollbackOnDeployFailure": true,
     "extraPaths": [],
     "remote": "origin"
+  },
+  "githubRelease": {
+    "enabled": true,
+    "signed": true,
+    "generateNotes": true
   }
 }
 ```
+
+`githubRelease` defaults to `false` (tag/push only). Set it to `true` or `{ "enabled": true }` to publish a GitHub Release after each production tag. Signed mode (default) uploads a `git archive` tarball plus a detached GPG `.asc`. Prerelease channels skip GitHub Releases. Override with `--github-release` / `--no-github-release`. Signed publishing fails if no GPG secret key is available.
 
 See `releasekit.config.example.json` in this package. Alternate `release-kit.config.json` and legacy `release.config.*` filenames are still discovered as a fallback.
 
@@ -246,6 +253,11 @@ export default {
   git: {
     commitTemplate: "chore: release {version}",
     tagTemplate: "v{version}",
+  },
+  githubRelease: {
+    enabled: true,
+    signed: true,
+    generateNotes: true,
   },
 }
 ```

@@ -76,6 +76,14 @@ const gitConfigSchema = z.object({
   remote: z.string().default("origin"),
 })
 
+const githubReleaseObjectSchema = z.object({
+  enabled: z.boolean().optional(),
+  signed: z.boolean().optional(),
+  generateNotes: z.boolean().optional(),
+})
+
+const githubReleaseSchema = z.union([z.boolean(), githubReleaseObjectSchema])
+
 const buildInfoSchema = z.object({
   /** When false, skip build-info.json entirely (default). */
   enabled: z.boolean().default(false),
@@ -112,6 +120,7 @@ const projectSchema = z.object({
   qualityGate: z.string().optional(),
   verify: z.string().optional(),
   git: gitConfigSchema.partial().optional(),
+  githubRelease: githubReleaseSchema.optional(),
   buildInfo: buildInfoSchema.partial().optional(),
   versionGate: versionGateSchema.partial().optional(),
 })
@@ -141,6 +150,11 @@ export const releaseConfigSchema = z.object({
     extraPaths: [],
     remote: "origin",
   }),
+  /**
+   * Publish a GitHub Release after a production tag. Default false so existing
+   * consumers keep tag-only releases. `true` enables signed releases.
+   */
+  githubRelease: githubReleaseSchema.default(false),
   buildInfo: buildInfoSchema.default({
     enabled: false,
     path: "build-info.json",
@@ -178,6 +192,8 @@ export type ProjectConfig = z.output<typeof projectSchema>
 export type BuildInfoConfig = z.output<typeof buildInfoSchema>
 /** Content-hash include/ignore paths that gate platform bumps. */
 export type VersionGateConfig = z.output<typeof versionGateSchema>
+/** Raw `githubRelease` config value. */
+export type GithubReleaseConfigInput = z.output<typeof githubReleaseSchema>
 /** Interactive confirmation toggles for non-main and prod-reuse releases. */
 export type PromptsConfig = z.output<typeof promptsSchema>
 

@@ -23,6 +23,7 @@ describe("parseReleaseConfig", () => {
     expect(config.git.commitTemplate).toBe("chore: release {version}")
     expect(config.git.tagTemplate).toBe("v{version}")
     expect(config.git.rollbackOnDeployFailure).toBe(true)
+    expect(config.githubRelease).toBe(false)
     expect(config.channels.prod?.prerelease).toBe(false)
     expect(config.channels.dev?.prerelease).toBe(true)
     expect(config.prompts.confirmNonMainDev).toBe(true)

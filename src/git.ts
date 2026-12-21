@@ -9,6 +9,7 @@ import path from "node:path"
 
 import { readBuildInfo, resolveBuildInfoPath } from "./build-info.js"
 import { hashContentPaths } from "./content-hash.js"
+import { deleteGithubRelease } from "./github-release.js"
 
 /** Mutable bookkeeping for a release's local and remote git side effects. */
 export type GitReleaseState = {
@@ -19,6 +20,7 @@ export type GitReleaseState = {
   tagCreated: boolean
   branchPushed: boolean
   tagPushed: boolean
+  githubReleaseCreated: boolean
 }
 
 /**
@@ -37,6 +39,7 @@ export function createGitReleaseState(
     tagCreated: false,
     branchPushed: false,
     tagPushed: false,
+    githubReleaseCreated: false,
   }
 }
 
@@ -276,6 +279,10 @@ export function rollbackGitRelease(
   remote = "origin",
 ): void {
   const tagName = state.tagName
+
+  if (state.githubReleaseCreated) {
+    deleteGithubRelease(cwd, tagName)
+  }
 
   if (state.tagPushed) {
     try {

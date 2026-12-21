@@ -21,10 +21,17 @@ import {
   resolveProjects,
   type BuildInfoConfig,
   type DeployHook,
+  type GithubReleaseConfigInput,
   type ReleaseConfig,
   type VersionGateConfig,
 } from "./config.js"
 import { hashContentPaths } from "./content-hash.js"
+import {
+  createSignedGithubRelease,
+  mergeGithubReleaseConfig,
+  shouldPublishGithubRelease,
+  type GithubReleaseConfig,
+} from "./github-release.js"
 import {
   commitRelease,
   createGitReleaseState,
@@ -88,6 +95,8 @@ export type PipelineOptions = {
   env?: NodeJS.ProcessEnv
   /** Current git branch; resolved from cwd when omitted. */
   branch?: string
+  /** Override config.githubRelease.enabled for this run. */
+  githubRelease?: boolean
 }
 
 /** Outcome of a completed (or dry-run) pipeline. */
@@ -217,6 +226,7 @@ type ProjectRunPlan = {
   qualityGate?: string
   verify?: string
   git: ReleaseConfig["git"]
+  githubRelease: GithubReleaseConfig
   buildInfo: BuildInfoConfig
   versionGate: VersionGateConfig
   packageJsonPath: string
@@ -258,6 +268,7 @@ function buildPlans(
         qualityGate: config.qualityGate,
         verify: config.verify,
         git: config.git,
+        githubRelease: mergeGithubReleaseConfig(config.githubRelease),
         buildInfo: config.buildInfo,
         versionGate: config.versionGate,
         packageJsonPath: config.packageJsonPath,
@@ -273,6 +284,10 @@ function buildPlans(
     qualityGate: project.qualityGate ?? config.qualityGate,
     verify: project.verify ?? config.verify,
     git: mergeGit(config.git, project.git),
+    githubRelease: mergeGithubReleaseConfig(
+      config.githubRelease,
+      project.githubRelease as GithubReleaseConfigInput | undefined,
+    ),
     buildInfo: mergeBuildInfo(config.buildInfo, project.buildInfo),
     versionGate: mergeVersionGate(config.versionGate, project.versionGate),
     packageJsonPath: config.packageJsonPath.startsWith(project.cwd)
@@ -437,6 +452,41 @@ export function resolveReleaseVersion(
 function shortGitSha(cwd: string): string {
   const head = getGitHead(cwd)
   return head ? head.slice(0, 7) : ""
+}
+
+function publishGithubReleaseIfNeeded(input: {
+  plan: ProjectRunPlan
+  options: PipelineOptions
+  version: string
+  versionBumped: boolean
+  tagName: string
+  state: GitReleaseState
+}): void {
+  const enabled =
+    input.options.githubRelease ?? input.plan.githubRelease.enabled
+  if (
+    !shouldPublishGithubRelease({
+      enabled,
+      prerelease: channelUsesPrerelease(input.options.config, input.options.channel),
+      versionBumped: input.versionBumped,
+    })
+  ) {
+    return
+  }
+  if (input.options.dryRun) {
+    console.log(
+      `[dry-run] github release ${input.plan.id} → ${input.tagName}`,
+    )
+    return
+  }
+  createSignedGithubRelease({
+    cwd: input.plan.root,
+    tagName: input.tagName,
+    version: input.version,
+    signed: input.plan.githubRelease.signed,
+    generateNotes: input.plan.githubRelease.generateNotes,
+  })
+  input.state.githubReleaseCreated = true
 }
 
 /**
@@ -795,12 +845,24 @@ export async function runPipeline(
           if (versionBumped) {
             createTag(tagName, cwd, gitState)
             pushRelease(branch, tagName, cwd, gitState, plan.git.remote)
+            publishGithubReleaseIfNeeded({
+              plan,
+              options,
+              version,
+              versionBumped,
+              tagName,
+              state: gitState,
+            })
           } else if (gitState.commitCreated) {
             pushBranch(branch, cwd, gitState, plan.git.remote)
           }
         } catch (err) {
           if (plan.git.rollbackOnDeployFailure) {
-            if (gitState.branchPushed || gitState.tagPushed) {
+            if (
+              gitState.branchPushed
+              || gitState.tagPushed
+              || gitState.githubReleaseCreated
+            ) {
               rollbackGitRelease(gitState, head, cwd, plan.git.remote)
             } else {
               rollbackLocalGit(gitState, head, cwd)
@@ -842,6 +904,14 @@ export async function runPipeline(
                 state,
                 plan.git.remote,
               )
+              publishGithubReleaseIfNeeded({
+                plan,
+                options,
+                version,
+                versionBumped,
+                tagName,
+                state,
+              })
             } else if (state.commitCreated) {
               pushBranch(projectBranch, plan.root, state, plan.git.remote)
             }
@@ -853,7 +923,11 @@ export async function runPipeline(
             })
           } catch (err) {
             if (plan.git.rollbackOnDeployFailure) {
-              if (state.branchPushed || state.tagPushed) {
+              if (
+                state.branchPushed
+                || state.tagPushed
+                || state.githubReleaseCreated
+              ) {
                 rollbackGitRelease(state, head, plan.root, plan.git.remote)
               } else {
                 rollbackLocalGit(state, head, plan.root)

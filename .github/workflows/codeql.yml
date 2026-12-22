@@ -16,7 +16,7 @@ jobs:
   analyze:
     runs-on: codebuild-infra-aws-ops-gha-release-kit-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: github/codeql-action/init@v3
         with:
           languages: javascript-typescript
